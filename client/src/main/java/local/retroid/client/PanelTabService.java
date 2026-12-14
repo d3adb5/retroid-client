@@ -22,8 +22,9 @@ import local.retroid.client.protocol.panel.PanelEvent;
 /**
  * A Quick Panel tab (docs/PANEL_TABS.md): declare the subclass as an exported service with the action PANEL_TAB and
  * the permission BIND_PANEL_TAB. The panel binds it, SHOWs it, sends EVENTs and HIDEs it; this class answers SHOW
- * with {@link #build()} and sends it again on {@link #invalidate()} while shown, only when it changed. Every
- * callback runs on the main thread. A panel older than {@link Content#MIN_VERSION} gets {@link Content#outdated()}.
+ * with {@link #build()} and sends it again on {@link #invalidate()} while shown, only when it changed or an EVENT
+ * came since (the panel already shows the user's change: only a CONTENT can take it back). Every callback runs on
+ * the main thread. A panel older than {@link Content#MIN_VERSION} gets {@link Content#outdated()}.
  */
 public abstract class PanelTabService extends Service {
     private static final String TAG = "RetroidClient";
@@ -52,7 +53,7 @@ public abstract class PanelTabService extends Service {
     /** The whole content now (called on the main thread, while shown). */
     protected abstract Content build();
 
-    /** The user acted on a control; call {@link #invalidate()} if that changed the content. */
+    /** The user acted on a control: call {@link #invalidate()}, also when nothing changed (the panel shows it did). */
     protected abstract void onEvent(PanelEvent event);
 
     /** The tab came into view (also when SHOW comes again for a status line turned on or off). */
@@ -83,7 +84,7 @@ public abstract class PanelTabService extends Service {
         super.onDestroy();
     }
 
-    /** Sends the content again soon if it changed; from any thread, several calls make one send. */
+    /** Sends the content soon if it changed, or once after an EVENT; from any thread, several calls make one send. */
     protected final void invalidate() {
         handler.removeCallbacks(send);
         handler.post(send);
@@ -140,6 +141,7 @@ public abstract class PanelTabService extends Service {
                 break;
             case MSG_EVENT:
                 if (version == 0 || version >= Content.MIN_VERSION) { // a panel too old gets no rows to act on
+                    last = null; // the panel changed its own row: the next content goes out even if equal
                     onEvent(PanelEvent.from(BundleSink.map(data)));
                 }
                 break;

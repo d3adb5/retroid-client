@@ -55,17 +55,22 @@ public final class MyTab extends PanelTabService {
 }
 ```
 
-The service is declared as each spec says (action, permission, label); `invalidate()` sends the content again only if
-it changed. A panel older than version 13 gets one "Update Retroid Tools" row. Shortcut actions subclass
-`ShortcutActionsService` (`actions()`, `run(Run)`); sessions go through `SessionAnnouncer.get(context).set(id, state)`,
-a no-op without Retroid Tools; `NoticeStyleClient.read(context)` (off the main thread) returns the style or null.
+The service is declared as each spec says (action, permission, label). `invalidate()` sends the content again only if
+it changed, or once after an EVENT (the panel already shows the user's change, so call it after every event). The
+builders write a key only when you give it: what a message carries is what the code says, nothing by default. A
+panel older than version 13 gets one "Update Retroid Tools" row. Shortcut actions subclass
+`ShortcutActionsService` (`actions()`, `run(Run)`); sessions go through `SessionAnnouncer.get(context).set(id, state)`
+(a `SessionState`, a Map or a Bundle), a no-op without Retroid Tools and for a state equal to the last;
+`NoticeStyleClient.read(context)` (off the main thread) returns the style or null. For tests, `MapSink.of(content)`
+is the message as a Map (`MapSink.render` as one line, `MapSink.same` compares two).
 Retroid Tools' `paneltab-example` uses every part of it.
 
 ## Building and testing
 
 `./gradlew check` (no wrapper jar in the repository: `gradle wrapper --gradle-version 8.14.2` once, or run Gradle
 8.14) runs the tests, compiles the client against `android.jar` (`ANDROID_HOME` or `sdk.dir` in `local.properties`)
-and compiles every source again as Java 8, all with `-Xlint:all -Werror`.
+and compiles every source again as Java 8, all with `-Xlint:all -Werror`. The API level is kept by review: a call
+above 21 sits behind an `SDK_INT` check (today `ContentProviderClient.close`, `RECEIVER_EXPORTED`, `sendingUid`).
 
 ## Versions
 

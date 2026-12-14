@@ -22,7 +22,7 @@ import local.retroid.client.protocol.actions.Run;
 /**
  * Shortcut actions for Retroid Tools (docs/SHORTCUT_ACTIONS.md): declare the subclass as an exported service with the
  * action SHORTCUT_ACTIONS and the permission BIND_SHORTCUT_ACTIONS. LIST is answered with {@link #actions()} (no
- * ranges below version 3), RUN with {@link #run}; both on the main thread, one message each.
+ * ranges below version 3), RUN with {@link #run} (run even if no reply is wanted); both on the main thread.
  */
 public abstract class ShortcutActionsService extends Service {
     private static final String TAG = "RetroidClient";
@@ -53,7 +53,7 @@ public abstract class ShortcutActionsService extends Service {
     }
 
     private void handle(Message message) {
-        if (!Tools.sent(this, message) || message.replyTo == null) {
+        if (!Tools.sent(this, message)) {
             return;
         }
         Bundle data = message.getData();
@@ -69,6 +69,9 @@ public abstract class ShortcutActionsService extends Service {
             reply = BundleSink.bundle(done != null ? done : Done.failed(run.id));
             what = MSG_DONE;
         } else {
+            return;
+        }
+        if (message.replyTo == null) {
             return;
         }
         Message answer = Message.obtain(null, what);

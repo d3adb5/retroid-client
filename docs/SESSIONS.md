@@ -221,7 +221,7 @@ closes or freezes.
 
 ### Athena at screen off
 
-Design: `docs/console-polish/athena-screen-off.md`. At screen off Athena suspends the stream at once: it disconnects
+At screen off Athena suspends the stream at once: it disconnects
 without quitting the game on the host, keeps its task and service, and sets its `stream` session to `suspended`. The
 device then reaches full sleep (Wi-Fi off as configured); the host game runs on. On wake Athena waits for Wi-Fi and
 resumes by itself; Retroid Tools triggers nothing.

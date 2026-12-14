@@ -204,8 +204,7 @@ data.putParcelableArrayList("submenus", submenus);
 
 ### Tabs in a tab (version 13)
 
-Two levels of pages, as the panel's own tabs have them (the approved mockup:
-`docs/console-polish/panel-inner-tabs.html`):
+Two levels of pages, as the panel's own tabs have them:
 
 - **A submenu's tabs.** Instead of `items`, a submenu may carry `tabs`: an `ArrayList<Bundle>` of 2 to 4 pages. Its tabs
   follow the chip in the tab row and **L1/R1** switch them (they never switch the panel's tabs while it is open).

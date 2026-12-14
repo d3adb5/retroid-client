@@ -9,7 +9,7 @@ import local.retroid.client.protocol.Writable;
 
 /**
  * A part of the tab (version 4): a button, a text or a block of items, which the panel arranges as the user chose.
- * {@code name} is what the layout editor calls it.
+ * {@code name} is what the layout editor calls it. A key is written only when given, as an {@link Item}'s.
  */
 public final class Part implements Writable {
     private final Fields fields = new Fields();
@@ -17,12 +17,12 @@ public final class Part implements Writable {
 
     private Part(String type, String id, String name, String label) {
         this.id = id;
-        fields.put(KEY_TYPE, type).put(KEY_ID, id).put(KEY_LABEL, label == null ? "" : label).put(KEY_NAME, name);
+        fields.put(KEY_TYPE, type).put(KEY_ID, id).put(KEY_LABEL, label).put(KEY_NAME, name);
     }
 
-    /** A button: A sends an EVENT with its id; {@code checked} written always (false unless set). */
+    /** A button: A sends an EVENT with its id. */
     public static Part button(String id, String name, String label) {
-        return new Part(PART_BUTTON, id, name, label).checked(false);
+        return new Part(PART_BUTTON, id, name, label);
     }
 
     public static Part text(String id, String name, String label) {
@@ -31,7 +31,7 @@ public final class Part implements Writable {
 
     /** A block of ordinary items. */
     public static Part items(String id, String name, List<Item> items) {
-        Part part = new Part(PART_ITEMS, id, name, "");
+        Part part = new Part(PART_ITEMS, id, name, null);
         part.fields.putChildren(KEY_ITEMS, items);
         return part;
     }

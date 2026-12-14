@@ -8,8 +8,8 @@ import local.retroid.client.protocol.Sink;
 import local.retroid.client.protocol.Writable;
 
 /**
- * One row of a tab (docs/PANEL_TABS.md, "Items"). Each factory writes the keys its type needs, {@code type},
- * {@code label} ("" if none) and {@code id} when given; every other key only when set.
+ * One row of a tab (docs/PANEL_TABS.md, "Items"). A key is written only when given: each factory writes {@code type}
+ * and its own arguments (a null one is left out), each setter its key. The panel's defaults apply to the rest.
  */
 public final class Item implements Writable {
     private final Fields fields = new Fields();
@@ -21,7 +21,7 @@ public final class Item implements Writable {
         this.id = id;
         fields.put(KEY_TYPE, type);
         fields.put(KEY_ID, id);
-        fields.put(KEY_LABEL, label == null ? "" : label);
+        fields.put(KEY_LABEL, label);
     }
 
     public static Item header(String label) {
@@ -57,7 +57,7 @@ public final class Item implements Writable {
 
     /** A row of 1 to {@link local.retroid.client.protocol.TabProtocol#MAX_BUTTONS} buttons (version 3). */
     public static Item buttons(String id, List<Button> buttons) {
-        Item item = new Item("buttons", id, "");
+        Item item = new Item("buttons", id, null);
         item.fields.putChildren(KEY_BUTTONS, buttons);
         return item;
     }
@@ -74,7 +74,7 @@ public final class Item implements Writable {
 
     /** Figures as one card (version 7): 1 to {@link local.retroid.client.protocol.TabProtocol#MAX_READINGS}. */
     public static Item readings(String id, List<Reading> rows) {
-        Item item = new Item("readings", id, "");
+        Item item = new Item("readings", id, null);
         item.fields.putChildren(KEY_ROWS, rows);
         return item;
     }
@@ -96,6 +96,12 @@ public final class Item implements Writable {
     /** Null for a row without one. */
     public String id() {
         return id;
+    }
+
+    /** The title; for the types whose factory takes none (a row of buttons, readings). */
+    public Item label(String label) {
+        fields.put(KEY_LABEL, label);
+        return this;
     }
 
     public Item summary(String summary) {
@@ -120,7 +126,13 @@ public final class Item implements Writable {
     }
 
     /** Icon names after the title (version 3), at most {@link local.retroid.client.protocol.TabProtocol#MAX_BADGES}. */
-    public Item badges(List<String> badges) {
+    public Item badges(String... badges) {
+        fields.putArray(KEY_BADGES, badges);
+        return this;
+    }
+
+    /** {@link #badges} sent as a string list instead of an array: the panel reads both alike. */
+    public Item badgeList(List<String> badges) {
         fields.putList(KEY_BADGES, badges);
         return this;
     }

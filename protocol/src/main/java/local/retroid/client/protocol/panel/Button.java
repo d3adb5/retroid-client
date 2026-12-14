@@ -6,12 +6,12 @@ import local.retroid.client.protocol.Fields;
 import local.retroid.client.protocol.Sink;
 import local.retroid.client.protocol.Writable;
 
-/** One button of a {@link Item#buttons} row (version 3): A sends an EVENT with its own id. */
+/** One button of a {@link Item#buttons} row (version 3): A sends an EVENT with its own id. Keys only when given. */
 public final class Button implements Writable {
     private final Fields fields = new Fields();
 
     private Button(String id, String label) {
-        fields.put(KEY_ID, id).put(KEY_LABEL, label == null ? "" : label).put(KEY_CHECKED, false);
+        fields.put(KEY_ID, id).put(KEY_LABEL, label);
     }
 
     public static Button of(String id, String label) {

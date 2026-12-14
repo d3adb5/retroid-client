@@ -9,7 +9,7 @@ import local.retroid.client.protocol.MapSink;
 import local.retroid.client.protocol.Writable;
 import org.junit.Test;
 
-/** Each builder's map, key by key: a key not set is not written, and lists keep their types. */
+/** Each builder's map, key by key: a key not given is not written, and lists keep their types. */
 public class BuildersTest {
     private static String map(Writable w) {
         return MapSink.render(MapSink.of(w));
@@ -18,7 +18,8 @@ public class BuildersTest {
     @Test
     public void items() {
         assertEquals("{label: \"Users\", type: \"header\"}", map(Item.header("Users")));
-        assertEquals("{label: \"\", type: \"text\"}", map(Item.text(null, null)));
+        assertEquals("{type: \"text\"}", map(Item.text(null, null)));
+        assertEquals("{label: \"\", type: \"text\"}", map(Item.text(null, "")));
         assertEquals("{dense: true, icon: \"link\", id: \"t\", label: \"Server\", summary: \"s\", type: \"text\", "
                 + "value: \"UDP 24 ms\"}", map(Item.text("t", "Server").icon("link").value("UDP 24 ms").dense(true)
                 .summary("s")));
@@ -32,16 +33,20 @@ public class BuildersTest {
                         .optionIcons(new String[] {"", "bulb", ""})));
         assertEquals("{art: \"cover2\", icon: \"bulb\", id: \"b\", label: \"Open\", submenu: \"extras\", "
                 + "type: \"button\"}", map(Item.button("b", "Open").submenu("extras").icon("bulb").art("cover2")));
-        assertEquals("{badges: [\"speaker-off\"], collapsed: true, dense: true, icon: \"talk\", id: \"u\", keys: true, "
+        assertEquals("{badges: array[\"speaker-off\"], collapsed: true, dense: true, icon: \"talk\", id: \"u\", keys: true, "
                 + "label: \"Alice\", remember: false, style: \"strong\", type: \"section\", value: \"100 %\"}",
                 map(Item.section("u", "Alice").collapsed(true).keys(true).dense(true).remember(false)
-                        .icon("talk").badges(Collections.singletonList("speaker-off")).value("100 %")
+                        .icon("talk").badges("speaker-off").value("100 %")
                         .style(STYLE_STRONG)));
         assertEquals("{badges: [], id: \"s\", label: \"Me\", type: \"section\"}",
-                map(Item.section("s", "Me").badges(Collections.<String>emptyList())));
+                map(Item.section("s", "Me").badgeList(Collections.<String>emptyList())));
+        assertEquals("{badges: [\"mic\"], id: \"s\", label: \"Me\", type: \"section\"}",
+                map(Item.section("s", "Me").badgeList(Collections.singletonList("mic"))));
+        assertEquals("{badges: array[], id: \"s\", label: \"Me\", type: \"section\"}",
+                map(Item.section("s", "Me").badges()));
         assertEquals("{label: \"Charge\", max: 100, type: \"progress\", value: 40}",
                 map(Item.progress(null, "Charge", 40, 100)));
-        assertEquals("{columns: 3, id: \"r\", label: \"\", rows: [{label: \"Ping\", value: \"20 ms\"}], "
+        assertEquals("{columns: 3, id: \"r\", rows: [{label: \"Ping\", value: \"20 ms\"}], "
                 + "type: \"readings\"}", map(Item.readings("r", Collections.singletonList(Reading.of("Ping",
                 "20 ms"))).columns(3)));
         assertEquals("{art: \"content://a/1.png\", checked: true, id: \"n\", label: \"Track\", summary: \"Album\", "
@@ -49,12 +54,15 @@ public class BuildersTest {
                 .art("content://a/1.png").value("1:23").checked(true)));
         assertEquals("{hint: \"Search\", id: \"q\", label: \"Find\", text: \"abc\", type: \"input\"}",
                 map(Item.input("q", "Find").hint("Search").text("abc")));
-        assertEquals("{buttons: [{checked: false, id: \"a\", label: \"A\"}, {checked: true, enabled: false, "
+        assertEquals("{buttons: [{id: \"a\", label: \"A\"}, {checked: true, enabled: false, "
                 + "icon: \"x\", id: \"b\", label: \"B\", style: \"danger\", submenu: \"m\"}], id: \"row\", "
-                + "label: \"\", style: \"compact\", type: \"buttons\"}",
+                + "style: \"compact\", type: \"buttons\"}",
                 map(Item.buttons("row", Arrays.asList(Button.of("a", "A"),
                 Button.of("b", "B").icon("x").checked(true).style(STYLE_DANGER).enabled(false).submenu("m")))
                 .style(STYLE_COMPACT)));
+        // The types whose factory takes no label send one only when told to.
+        assertEquals("{buttons: [{checked: false, id: \"a\"}], id: \"row\", label: \"\", type: \"buttons\"}",
+                map(Item.buttons("row", Collections.singletonList(Button.of("a", null).checked(false))).label("")));
         // A later value replaces the earlier; a null one removes the key.
         assertEquals("{id: \"t\", label: \"T\", type: \"text\", value: \"2\"}",
                 map(Item.text("t", "T").value("1").value("2").icon("i").icon(null)));
@@ -64,13 +72,13 @@ public class BuildersTest {
 
     @Test
     public void parts() {
-        assertEquals("{checked: false, icon: \"refresh\", id: \"re\", label: \"Reconnect\", label_shown: false, "
+        assertEquals("{icon: \"refresh\", id: \"re\", label: \"Reconnect\", label_shown: false, "
                 + "name: \"Reconnect\", size: \"compact\", style: \"danger\", submenu: \"m\", type: \"button\"}",
                 map(Part.button("re", "Reconnect", "Reconnect").icon("refresh").labelShown(false).size(STYLE_COMPACT)
                         .style(STYLE_DANGER).submenu("m")));
         assertEquals("{enabled: false, id: \"p\", label: \"UDP\", name: \"Ping\", style: \"dim\", summary: \"s\", "
                 + "type: \"text\"}", map(Part.text("p", "Ping", "UDP").style(STYLE_DIM).summary("s").enabled(false)));
-        assertEquals("{id: \"b\", items: [{label: \"H\", type: \"header\"}], label: \"\", name: \"Block\", "
+        assertEquals("{id: \"b\", items: [{label: \"H\", type: \"header\"}], name: \"Block\", "
                 + "type: \"items\"}", map(Part.items("b", "Block", Collections.singletonList(Item.header("H")))));
         assertEquals("b", Part.items("b", "Block", Collections.<Item>emptyList()).id());
     }

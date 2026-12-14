@@ -37,6 +37,7 @@ source root.
 | `on` (boolean) | ATHENA_MIC | AT `MicSetting.java` | RT `AthenaMicSwitch.java`, `core/quick/AthenaMic.java` | |
 | `package`, `rom`, `core`, `config` | RETROARCH_LAUNCH | CO `ext/RetroArchLaunch.java` (copied from RetroArch's `ROM`, `LIBRETRO`, `CONFIGFILE`) | RT `HotkeyService.java` | |
 | `ROM`, `LIBRETRO`, `CONFIGFILE` | RetroArch's launch intent (upstream) | Cocoon's launch | RA `platform_unix.c`, `RetroActivityCommon.java`; CO reads them to relay | Upstream RetroArch contract. |
+| `NETPLAY_HOST`, `NETPLAY_CONNECT`, `NETPLAY_PORT`, `NETPLAY_NICK`, `NETPLAY_MITM_SESSION` | RetroArch's launch intent (the fork only) | CO `ext/RetroArchNetplay.java` (the fork is known by a versionName containing `-retroid`) | RA `platform_unix.c` (as `-H`, `-C`, `--port`, `--nick`, `--mitm-session`) | With a `CONFIGFILE` that `#include`s RetroArch's own. |
 | `folder`, `source` | LIBRARY_CHANGED | AT `SteamLibrarySync.java` (`source` = Athena) | CO `ext/LibraryReceiver.java` | CO also takes `platform`, `platforms`. |
 | `folder`, `path`, `fallback` (PendingIntent) | LAUNCH_GAME | AT `CocoonLaunch.java` | CO `ext/LaunchGame.java` (checks `fallback`'s creator package) | CO also takes `platform`. |
 
@@ -88,7 +89,14 @@ source root.
 |---|---|---|
 | `/sdcard/Android/media/local.retroid.tools/notice_style.cfg` | RT `NoticeStyleFile.java` (atomically, through a `.tmp`) | RA (`notification_style_path`, `gfx_widgets.c`); format: NOTICE_STYLE.md |
 | `/storage/emulated/0/Android/data/<RetroArch package>/files/retroarch.cfg` | RetroArch | RT `res/raw/retroarch_hotkeys.sh` (root), CO `ext/RetroArchHardcore.java`, `ext/RetroArchNetplay.java` |
+| `<Steam shortcuts folder>/<game>.art` (a `[steamappid]` line first) | AT `utils/SteamLibrarySync.java`, one per Steam game of the host | CO (a game of its `athena` platform: art by the Steam id, launched as `ACTION_VIEW` on the file to AT `ShortcutTrampoline`) |
 | `/data/boot_start.sh` | RT `res/raw/boot_hook.sh` (installed as root) | Retroid's `pservice` at boot |
+
+## Loopback
+
+| Port | Listener | Caller | Notes |
+|---|---|---|---|
+| UDP 127.0.0.1:55355 | stock RetroArch's command interface (`network_cmd_enable` in the session config) | CO `ext/RetroArchNetplay.java` (`GET_STATUS`, `NETPLAY_HOST_TOGGLE`, `LOAD_CONTENT`) | Only for a RetroArch without the NETPLAY extras; upstream's interface. |
 
 ## Athena and its host (Ares)
 

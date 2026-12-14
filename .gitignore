@@ -1,0 +1,5 @@
+build/
+.gradle/
+local.properties
+# Code only: no binaries. Gradle's wrapper jar comes from `gradle wrapper`.
+*.jar

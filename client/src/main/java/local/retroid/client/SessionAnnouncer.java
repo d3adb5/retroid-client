@@ -15,9 +15,11 @@ import android.os.RemoteException;
 import android.util.Log;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import local.retroid.client.protocol.sessions.SessionState;
@@ -43,6 +45,8 @@ public final class SessionAnnouncer {
     private final Binder token = new Binder();
     // Sending thread only.
     private final Map<String, Map<String, Object>> open = new LinkedHashMap<>();
+    /** Sessions whose last set was refused or failed: the same state again is sent again. */
+    private final Set<String> unsent = new HashSet<>();
     private long seq;
     private IBinder toolsToken;
     private boolean listening;
@@ -104,13 +108,31 @@ public final class SessionAnnouncer {
         set(id, state.toMap());
     }
 
-    /** Opens session {@code id} or replaces its whole state; the same state again sends nothing. */
+    /** As {@link #set(String, Map)}, from a Bundle of Strings, Booleans, Integers, Longs and Floats. */
+    public void set(String id, Bundle state) {
+        set(id, BundleSink.map(state));
+    }
+
+    /**
+     * Opens session {@code id} or replaces its whole state (Strings, Booleans, Integers, Longs, Floats, Doubles; other
+     * values are left out). The same state again sends nothing, unless the last send was refused or failed.
+     */
     public void set(final String id, Map<String, ?> state) {
-        final Map<String, Object> copy = Collections.unmodifiableMap(new LinkedHashMap<String, Object>(state));
+        Map<String, Object> sendable = new LinkedHashMap<>();
+        for (Map.Entry<String, ?> e : state.entrySet()) {
+            Object value = e.getValue();
+            if (value instanceof String || value instanceof Boolean || value instanceof Integer
+                    || value instanceof Long || value instanceof Float || value instanceof Double) {
+                sendable.put(e.getKey(), value);
+            } else if (value != null) {
+                Log.w(TAG, id + ": " + e.getKey() + " left out (" + value.getClass().getName() + ")");
+            }
+        }
+        final Map<String, Object> copy = Collections.unmodifiableMap(sendable);
         sender.execute(new Runnable() {
             @Override
             public void run() {
-                if (copy.equals(open.get(id))) {
+                if (copy.equals(open.get(id)) && !unsent.contains(id)) {
                     return;
                 }
                 open.put(id, copy);
@@ -127,6 +149,7 @@ public final class SessionAnnouncer {
                 if (open.remove(id) != null) {
                     send(METHOD_CLOSE, id, SessionState.closeExtras(++seq));
                 }
+                unsent.remove(id);
                 listen();
             }
         });
@@ -181,6 +204,7 @@ public final class SessionAnnouncer {
             put(call, e.getKey(), e.getValue());
         }
         call.putBinder(KEY_TOKEN, token);
+        unsent.remove(id);
         ContentProviderClient client;
         try {
             // Unstable: Retroid Tools dying mid-call must not take this process down. Null: absent or not listening.
@@ -195,10 +219,12 @@ public final class SessionAnnouncer {
             Bundle reply = client.call(method, id, call);
             if (reply != null && !reply.getBoolean(KEY_OK)) {
                 Log.w(TAG, method + " " + id + " refused: " + reply.getString(KEY_ERROR));
+                unsent.add(id);
             }
             watch(reply == null ? null : reply.getBinder(KEY_TOKEN));
         } catch (RemoteException | RuntimeException e) {
             Log.w(TAG, method + " " + id + ": " + e);
+            unsent.add(id);
         } finally {
             release(client);
         }
@@ -226,8 +252,6 @@ public final class SessionAnnouncer {
             bundle.putFloat(key, (Float) value);
         } else if (value instanceof Double) {
             bundle.putDouble(key, (Double) value);
-        } else if (value != null) {
-            throw new IllegalArgumentException(key + ": " + value.getClass().getName());
         }
     }
 

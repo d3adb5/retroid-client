@@ -15,10 +15,13 @@ public final class NoticeStyleClient {
 
     private NoticeStyleClient() {}
 
-    /** The style, or null (Retroid Tools absent, no permission, a failure). Blocking: call off the main thread. */
+    /**
+     * The style within a reader's bounds ({@link NoticeStyle#bounded}; check its {@code enabled}), or null: Retroid
+     * Tools absent, no permission, a failure. Blocking: call off the main thread.
+     */
     public static NoticeStyle read(Context context) {
         String text = readText(context);
-        return text == null ? null : NoticeStyle.parse(text);
+        return text == null ? null : NoticeStyle.parse(text).bounded();
     }
 
     /** The style file's text, or null. */

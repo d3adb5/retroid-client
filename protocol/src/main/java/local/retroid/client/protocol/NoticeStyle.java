@@ -17,7 +17,7 @@ public final class NoticeStyle {
     /** The reply's keys: {@link #VERSION} and the file's text ({@link #format}). */
     public static final String KEY_VERSION = "version";
     public static final String KEY_STYLE = "style";
-    /** The pills' opacity on the panel's background, at most (HANDOFF: ~92 %). */
+    /** The pills' opacity on the panel's background, at most (percent). */
     public static final int OPACITY = 92;
 
     public final boolean enabled;
@@ -55,6 +55,21 @@ public final class NoticeStyle {
     public static NoticeStyle defaults() {
         return new NoticeStyle(false, 0xFF2B2930, OPACITY, 0xFFE6E1E5, 0xFFCAC4D0, 0xFFD0BCFF, 16, true, 15, 16, 8,
                 6);
+    }
+
+    /**
+     * Within what a reader should draw whatever the file says: opacity at most {@link #OPACITY}, text 14 to 15 sp,
+     * corner 0 to 64, padding 0 to 48 and 0 to 32, elevation 0 to 24 dp.
+     */
+    public NoticeStyle bounded() {
+        return new NoticeStyle(enabled, background, Math.min(OPACITY, backgroundOpacity), text, textSecondary, accent,
+                within(cornerDp, 0, 64), pill, within(textSp, 14, 15), within(paddingHDp, 0, 48),
+                within(paddingVDp, 0, 32), within(elevationDp, 0, 24));
+    }
+
+    /** The background with its opacity, as an ARGB color. */
+    public int backgroundArgb() {
+        return (Math.round(backgroundOpacity * 255 / 100f) << 24) | (background & 0xFFFFFF);
     }
 
     /** The file: a comment, then one key per line. */
@@ -140,6 +155,10 @@ public final class NoticeStyle {
             throw new NumberFormatException(value);
         }
         return 0xFF000000 | Integer.parseInt(v, 16);
+    }
+
+    private static int within(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private static String hex(int color) {

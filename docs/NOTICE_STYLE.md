@@ -69,4 +69,5 @@ elevation_dp = 6
 ```
 
 Keep what must stay out of a game's way (a frame counter, a transparent overlay) as it is: the style is for notices,
-not for every element on screen. Reference reader: core `notice/NoticeStyle.parse`.
+not for every element on screen. Reference reader: this library's `NoticeStyle.parse`
+(`NoticeStyle.bounded()` keeps the numbers within what is safe to draw).

@@ -30,9 +30,9 @@ public class PanelEventTest {
         assertEquals(Integer.valueOf(2), PanelEvent.from(data("id", "c", "selected", 2)).selected);
         PanelEvent input = PanelEvent.from(data("id", "q", "text", "ab", "action", "change"));
         assertEquals("ab", input.text);
-        assertTrue(input.is("change"));
-        assertFalse(input.is("done"));
-        assertTrue(PanelEvent.from(data("id", "m", "action", "open")).is("open"));
+        assertTrue(input.hasAction("change"));
+        assertFalse(input.hasAction("done"));
+        assertTrue(PanelEvent.from(data("id", "m", "action", "open")).hasAction("open"));
     }
 
     @Test

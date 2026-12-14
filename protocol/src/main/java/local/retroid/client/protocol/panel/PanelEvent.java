@@ -33,7 +33,7 @@ public final class PanelEvent {
     }
 
     /** Whether its action is {@code action}. */
-    public boolean is(String action) {
+    public boolean hasAction(String action) {
         return action.equals(this.action);
     }
 

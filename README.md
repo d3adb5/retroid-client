@@ -11,6 +11,7 @@ what these builders write, so host and clients can't drift.
 | Shortcut actions | 3 | [SHORTCUT_ACTIONS.md](docs/SHORTCUT_ACTIONS.md) | `ShortcutActionsService`, `protocol.actions.*` |
 | Session records | 1 | [SESSIONS.md](docs/SESSIONS.md) | `SessionAnnouncer`, `protocol.sessions.SessionState` |
 | Notice style | 1 | [NOTICE_STYLE.md](docs/NOTICE_STYLE.md) | `NoticeStyleClient`, `protocol.NoticeStyle` |
+| Capability declarations | 1 | [CAPABILITIES.md](docs/CAPABILITIES.md) | `PeerCapabilities`, `protocol.Capabilities` |
 
 Every other string between the apps: [CONTRACTS.md](docs/CONTRACTS.md).
 
@@ -19,13 +20,14 @@ Every other string between the apps: [CONTRACTS.md](docs/CONTRACTS.md).
 ```
 protocol/src/main/java/local/retroid/client/protocol/   no Android imports (Retroid Tools' core compiles it)
   TabProtocol, ActionProtocol, SessionProtocol, NoticeStyle   the constants, limits, NoticeStyle's parser
+  Capabilities                                              the capability meta-data's parser
   Sink, MapSink, Fields, Writable                            builders write to a Sink: a Map in tests, a Bundle on device
   panel/     Content, Item, Button, Reading, Part, Zone, Page, Submenu, PanelEvent
   actions/   ActionSpec, Run, Done
   sessions/  SessionState
 protocol/src/test/java/                                 JUnit: builders -> MapSink golden maps
 client/src/main/java/local/retroid/client/              compiled against android.jar by each app
-  BundleSink, PanelTabService, ShortcutActionsService, SessionAnnouncer, NoticeStyleClient, Icons, Tools
+  BundleSink, PanelTabService, ShortcutActionsService, SessionAnnouncer, NoticeStyleClient, PeerCapabilities, Icons, Tools
 docs/                                                   the specs and CONTRACTS.md
 ci/next-version.sh                                      the release version from Conventional Commits
 ```

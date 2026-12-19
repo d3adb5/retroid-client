@@ -24,6 +24,7 @@ public class ConstantsTest {
         assertEquals("local.retroid.tools.action.SESSIONS_SLEEP", SessionProtocol.ACTION_SLEEP);
         assertEquals("local.retroid.tools.sessions", SessionProtocol.META_DATA);
         assertEquals("notice_style.cfg", NoticeStyle.FILE);
+        assertEquals("local.retroid.capabilities", Capabilities.META_DATA);
         assertEquals("notice_style", NoticeStyle.METHOD);
     }
 

@@ -47,6 +47,7 @@ source root.
 |---|---|---|---|
 | `local.retroid.tools.sessions`: `set`, `close`, `launch` | RT manifest (`SessionProvider`, process `:hotkey`, disabled until shortcuts or sleep mode are on, permission `SESSIONS`) | AT, MU, TV, RA announcers; this library's `SessionAnnouncer` | Spec: SESSIONS.md. No app calls `launch` yet (the spec names Cocoon Imago). |
 | `local.retroid.tools.notice`: `notice_style` → `version`, `style` | RT manifest (`NoticeStyleProvider`, permission `SESSIONS`, checked again in `call()`) | AT `ui/NoticeStyle.java`; this library's `NoticeStyleClient` | Spec: NOTICE_STYLE.md. |
+| `net.d3adb5.cocoon.achievements`: `unlock` → `version`, `ok` | CO, added by `pat/AchievementReportPatch.kt` (`ext/AchievementReports.java`, permission `net.d3adb5.cocoon.permission.ACHIEVEMENTS`) | RA `RetroAchievementReports.java`, only when CO declares `achievements:1` | Extras and rules: CAPABILITIES.md. |
 | `local.retroid.tools.example.art` | EX manifest (`ArtProvider`, not exported) | RT reads URIs EX grants it (panel `art`) | Sample only. |
 | `com.aure.clustertune.api`: `tuning.get`, `profile.list`, `profile.apply` (`api_version`, `if_revision`; replies `ok`, `code`, `message`, `data`) | ClusterTune (external) | RT `core/quick/ClusterTune.java`, `ClusterTuneSwitch.java` | One end only. |
 
@@ -61,12 +62,14 @@ source root.
 | `local.retroid.tools.permission.ATHENA_MIC` | signature | RT | Requested by AT (not declared there); required on RT's receiver. |
 | `local.retroid.tools.permission.RETROARCH_LAUNCH` | signature | RT and CO (`pat/RetroArchLaunchPatch.kt`), both signed with the same key | Required by RT's receiver. |
 | `net.d3adb5.cocoon.permission.LAUNCH_GAME` | signature | CO (`pat/LaunchGamePatch.kt`) | Requested by AT; required on CO's activity. |
+| `net.d3adb5.cocoon.permission.ACHIEVEMENTS` | signature | CO (`pat/AchievementReportPatch.kt`) | Requested by RA; required on CO's unlock provider. |
 
 ## Meta-data and queries
 
 | Name | Where | Read by | Values |
 |---|---|---|---|
 | `local.retroid.tools.sessions` (application) | AT `stream`, MU `voice`, TV `watch,share`, RA `emulator`, EX `watch` | RT `Sessions.java` (RESYNC targets), `HotkeyService.java` (a RetroArch that announces its hotkeys) | The kinds the app announces. |
+| `local.retroid.capabilities` (application) | RT `sessions:1 retroarch-launch:1 notice-style:1`; RA `sessions:1 netplay:2 achievements:1`; CO (one token per patch) `retroarch-launch:1 launch-game:1 library-changed:1 achievements:1` | RT `HotkeyService.java`, `Sessions.java`; CO `ext/RetroArchNetplay.java`, `ext/RetroArchLaunch.java`, the unlock attribution; RA (CO's `achievements`) | Spec, tokens and the compatibility rule: [CAPABILITIES.md](CAPABILITIES.md). |
 | `local.retroid.tools.panel_tab.requires` (service) | RT's SymfoniumTab (`app.symfonik.music.player`) | RT `PanelTabs.java` | The tab is listed only while that app is installed. |
 | `<queries>` `local.retroid.tools` | AT, MU, TV, RA, EX, CO (RETROARCH_LAUNCH patch) | Android 11+ package visibility | Needed for the sender check and the providers. |
 | `<queries>` `rip.moth.cocoonshell.imago`, `rip.moth.cocoonshell` | AT | | |

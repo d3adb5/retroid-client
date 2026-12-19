@@ -1,0 +1,56 @@
+# Capability declarations
+
+**Version 1** (2026-12-19). How an app of the family tells its peers which links it speaks, so a peer uses a new
+link only when the other end has it, and keeps working with an older or stock peer.
+
+## Declaring
+
+One application meta-data, on `<application>`:
+
+```xml
+<meta-data android:name="local.retroid.capabilities" android:value="sessions:1 netplay:2 achievements:1" />
+```
+
+- Tokens separated by white space, each `name:N` or a bare `name` (= `name:1`).
+- `name` is `[a-z0-9-]+`; `N` an integer ≥ 1. A higher level includes everything below it.
+- Readers ignore tokens they don't know and malformed ones; a name given twice counts at its highest level.
+- A peer reads it with `PackageManager.getApplicationInfo(pkg, GET_META_DATA)` (the package must be visible:
+  `<queries>`). Not installed, or no meta-data = nothing declared.
+
+Parsers: this library's `protocol.Capabilities` (Retroid Tools), this library's `PeerCapabilities` reads a package's
+(Android); copies in Cocoon Imago's `cocoon-core` (with tests) and in the RetroArch fork next to `RetroSessions.java`.
+
+## The compatibility rule
+
+**A missing declaration never turns off something that works today.** Every link that existed before this spec keeps
+its old detection as the fallback for peers without the meta-data (a versionName check, the older meta-data, simply
+sending); the token only decides new behaviour, or picks the better path when both ends have it. A new link (one
+added together with its token) is used only when the peer declares the token at the needed level. Nothing waits for
+a peer: an absent or refusing peer is a no-op.
+
+## Tokens
+
+| Token | Level | Declared by | Means | Used by | Fallback without it |
+|---|---|---|---|---|---|
+| `sessions` | 1 | RetroArch fork, Retroid Tools | Announces sessions (SESSIONS.md); Retroid Tools: hosts them | Retroid Tools (hotkeys from the session, RESYNC targets); Cocoon Imago (skips RETROARCH_LAUNCH for such a RetroArch) | The meta-data `local.retroid.tools.sessions` (kinds), as before |
+| `netplay` | 1 | RetroArch fork ≥ `-retroid.1` | Launch extras `NETPLAY_HOST`, `NETPLAY_CONNECT`, `NETPLAY_PORT`, `NETPLAY_NICK` | Cocoon Imago | versionName contains `-retroid` (level from `-retroid.N`: 1 → 1, ≥ 2 → 2); else the command port |
+| `netplay` | 2 | RetroArch fork ≥ `-retroid.2` | Adds `NETPLAY_MITM_SESSION` (relay joins) | Cocoon Imago | as above |
+| `achievements` | 1 | RetroArch fork; Cocoon Imago | RetroArch reports each unlock to Cocoon Imago; Cocoon Imago takes them (below) | each other | None: a new link. Cocoon matches unlocks by RetroAchievements' times |
+| `retroarch-launch` | 1 | Cocoon Imago (sender), Retroid Tools (receiver) | The `RETROARCH_LAUNCH` broadcast | — (informational) | Sent as before |
+| `launch-game` | 1 | Cocoon Imago | The `LAUNCH_GAME` activity | — (Athena resolves the activity) | As before |
+| `library-changed` | 1 | Cocoon Imago | The `LIBRARY_CHANGED` receiver | — (Athena sends it unconditionally) | As before |
+| `notice-style` | 1 | Retroid Tools | `notice_style.cfg` and the `notice_style` call (NOTICE_STYLE.md) | — | As before |
+
+Tokens marked "informational" are declared so a future change can depend on them; nothing reads them today.
+
+## Achievement unlocks: RetroArch → Cocoon Imago (`achievements:1` on both)
+
+- RetroArch calls `ContentResolver.call` on authority `net.d3adb5.cocoon.achievements`, method `unlock`, only when
+  the provider's package declares `achievements:1`. Permission `net.d3adb5.cocoon.permission.ACHIEVEMENTS`
+  (signature, declared by Cocoon Imago, requested by RetroArch; both signed with the retroidtools key).
+- Extras: `version` (int, 1), `game_id` (int, RetroAchievements' game id), `achievement_id` (int), `title`,
+  `description`, `badge` (badge name), `points` (int), `hardcore` (boolean), `time` (long, ms since the epoch on the
+  sending device's clock), `content` (the loaded content's path).
+- Reply: `version` (int), `ok` (boolean). Off the emulation thread; one attempt, no retry; a failure is dropped.
+- Cocoon Imago keeps the reports (its own small store) and lets them decide the session's unlock list when the
+  session's emulator declares `achievements` (docs/cocoon-patch/achievements-plan.md in the workspace).

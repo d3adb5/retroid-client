@@ -47,7 +47,7 @@ source root.
 |---|---|---|---|
 | `local.retroid.tools.sessions`: `set`, `close`, `launch` | RT manifest (`SessionProvider`, process `:hotkey`, disabled until shortcuts or sleep mode are on, permission `SESSIONS`) | AT, MU, TV, RA announcers; this library's `SessionAnnouncer` | Spec: SESSIONS.md. No app calls `launch` yet (the spec names Cocoon Imago). |
 | `local.retroid.tools.notice`: `notice_style` → `version`, `style` | RT manifest (`NoticeStyleProvider`, permission `SESSIONS`, checked again in `call()`) | AT `ui/NoticeStyle.java`; this library's `NoticeStyleClient` | Spec: NOTICE_STYLE.md. |
-| `net.d3adb5.cocoon.achievements`: `unlock` → `version`, `ok` | CO, added by `pat/AchievementReportPatch.kt` (`ext/AchievementReports.java`, permission `net.d3adb5.cocoon.permission.ACHIEVEMENTS`) | RA `RetroAchievementReports.java`, only when CO declares `achievements:1` | Extras and rules: CAPABILITIES.md. |
+| `net.d3adb5.cocoon.achievements`: `unlock` → `version`, `ok` | CO `ext/AchievementReports.java`, added by `pat/RaSessionsPatch.kt` (permission `net.d3adb5.cocoon.permission.ACHIEVEMENTS`) | RA `RetroAchievementReports.java`, only when CO declares `achievements:1` | Extras and rules: CAPABILITIES.md. |
 | `local.retroid.tools.example.art` | EX manifest (`ArtProvider`, not exported) | RT reads URIs EX grants it (panel `art`) | Sample only. |
 | `com.aure.clustertune.api`: `tuning.get`, `profile.list`, `profile.apply` (`api_version`, `if_revision`; replies `ok`, `code`, `message`, `data`) | ClusterTune (external) | RT `core/quick/ClusterTune.java`, `ClusterTuneSwitch.java` | One end only. |
 
@@ -62,7 +62,7 @@ source root.
 | `local.retroid.tools.permission.ATHENA_MIC` | signature | RT | Requested by AT (not declared there); required on RT's receiver. |
 | `local.retroid.tools.permission.RETROARCH_LAUNCH` | signature | RT and CO (`pat/RetroArchLaunchPatch.kt`), both signed with the same key | Required by RT's receiver. |
 | `net.d3adb5.cocoon.permission.LAUNCH_GAME` | signature | CO (`pat/LaunchGamePatch.kt`) | Requested by AT; required on CO's activity. |
-| `net.d3adb5.cocoon.permission.ACHIEVEMENTS` | signature | CO (`pat/AchievementReportPatch.kt`) | Requested by RA; required on CO's unlock provider. |
+| `net.d3adb5.cocoon.permission.ACHIEVEMENTS` | signature | CO (`pat/RaSessionsPatch.kt`) and RA (same key) | Requested by RA; required on CO's unlock provider. |
 
 ## Meta-data and queries
 

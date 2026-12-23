@@ -10,15 +10,16 @@ import android.content.IntentFilter;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.util.Log;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import local.retroid.client.protocol.sessions.SessionState;
 
 /**
@@ -40,7 +41,9 @@ public final class SessionAnnouncer {
     private static SessionAnnouncer instance;
 
     private final Context app;
-    private final ScheduledExecutorService sender = Executors.newSingleThreadScheduledExecutor();
+    // A plain executor: a task that throws (a listener's bug) ends the app as before, where a scheduled one hides it.
+    private final ExecutorService sender = Executors.newSingleThreadExecutor();
+    private final Handler timer = new Handler(Looper.getMainLooper());
     /** This process's token: Retroid Tools closes our sessions when it dies. */
     private final Binder token = new Binder();
     // Sending thread only.
@@ -56,8 +59,13 @@ public final class SessionAnnouncer {
         }
 
         @Override
-        public void later(Runnable retry) {
-            sender.schedule(retry, RETRY_MS, TimeUnit.MILLISECONDS);
+        public void later(final Runnable retry) {
+            timer.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    sender.execute(retry);
+                }
+            }, RETRY_MS);
         }
     });
     private IBinder toolsToken;

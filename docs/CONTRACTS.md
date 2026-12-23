@@ -103,9 +103,34 @@ source root.
 
 ## Athena and its host (Ares)
 
+**AD** is Athena-DE, the desktop client. Ares lives in d3adb5/ares; the clients' protocol code is in d3adb5/athena-core
+(a moonlight-common-c fork, `src/`).
+
 - `server_name` in `api/hestia/v1/capabilities`: Athena accepts `Ares` or `Hermes` (`hestia/HestiaCapabilities.java`).
 - Resume: HTTP 409 = the host is still releasing the old session, retried every 500 ms for 10 s; HTTP 503 = nothing
   to resume, Athena launches instead (`nvstream/NvConnection.java`). Athena-DE retries 409 for 10 s too.
+
+### Stream extensions
+
+Additions to the GameStream protocol. Integers in control messages are little-endian; both messages travel on the
+ENet control stream like its other messages (same header and encryption), and the reader ignores bytes past those
+listed. A side that doesn't know a parameter, element or message type ignores it.
+
+| Addition | Layout | Version | Sent by | Read by | Fallback |
+|---|---|---|---|---|---|
+| SDP attribute `x-ares-general.streamPause` (Ares `stream_pause::sdp_attribute`) | `a=x-ares-general.streamPause:1` in the DESCRIBE reply | the value, `stream_pause::version` = 1 | Ares, always | AT and AD's athena-core `RtspConnection.c` (`LiGetHostStreamPauseVersion`) | Absent = 0: the client never sends the pause message (`LiSetStreamPaused` returns -2). A client that ignores it streams as usual. |
+| Control message `0x7A00`, stream pause (`stream_pause::message_type`) | u8 version, u8 state (0 streaming, 1 paused), u16 keepalive in seconds, 4 reserved bytes (8 bytes; Ares needs the first 4) | 1 (Ares takes >= 1) | AT, after `backgroundPauseSec` behind another app, with keepalive 0 (AD never sends it) | Ares `stream.cpp`, `stream_pause.h` | While paused Ares sends no video, audio or controller feedback; on resume it sends an IDR frame. Keepalive 0: the client pings as usual and the host's timeout stays. Above 0: the client pings once per keepalive and the host allows the larger of its usual timeout and 3 keepalives, those capped at `stream_pause::longest_window` (120 s). Ares ignores (and logs) a short payload, version 0 or another state. |
+| Control message `0x7A01`, curtain (`stream_curtain::message_type`) | u8 version, u8 state (`stream_curtain::held_back` = 1, `stream_curtain::shown` = 2), u16 seconds after which a held-back picture is shown anyway (0: no limit) (4 bytes) | `stream_curtain::version` = 1 (the client takes >= 1) | Ares, once as a stream starts and on each change; `shown` for any stream it doesn't hold back | athena-core `ControlStream.c` (`LiGetHostStreamCurtain`: state in bits 0-7, seconds in bits 8-23); AT `stream/LaunchCurtain.java` (AD doesn't use it) | AT lifts its launch screen on `shown`, or 3 s past the host's limit (45 s if the limit is 0). With no message (other hosts) it lifts on the first frame of 6000 bytes or more, or after 45 s. Other clients ignore the message. |
+| Launch parameter `virtualDisplay` (`/launch`, `/resume`) | `0` or `1` | none | AT (from the launch's `VirtualDisplay` choice); AD (`1` only if its setting is on and the host advertises a virtual display) | Ares `nvhttp.cpp` | Absent = 0. Ares also turns it on for a client set to always use one, and a Hestia session-prepare request replaces it. It asks for a virtual display; whether the session is isolated is the host app's configuration. |
+| Launch parameter `vsyncDoubleBuffer` | `1`; left out when off | none | AT and AD (their own setting) | Ares `nvhttp.cpp`, `process.cpp` | Absent = the host's `vsync_double_buffer` setting decides (either one turns it on). Applies to the game of an isolated session as it launches (two swapchain images); an app's own environment wins. |
+| Launch parameter `clientHdrCapDisplayData` | 11 unsigned 16-bit decimals joined by `x`: red, green, blue and white point x/y (sent as 0), then max luminance (cd/m2), min luminance (0.0001 cd/m2), max frame average luminance (cd/m2) | GameStream's (`clientHdrCapVersion=0`) | AT and AD with `hdrMode=1`; eleven zeros when unknown | Ares `client_hdr.h` (the three luminances, handed to an isolated session's Gamescope) | Absent, malformed or max luminance 0: unknown, the host keeps its own figures. |
+| App list element `SteamAppId` | `<SteamAppId>` inside `<App>`: the Steam app id in decimal | none | Ares, on apps of its Steam library | AT `nvstream/http/NvHTTP.java` (AD ignores it) | Absent: an ordinary app. |
+| App list element `SteamShortcut` | `<SteamShortcut>1</SteamShortcut>`, only beside `SteamAppId` | none | Ares, for a non-Steam game added to Steam | AT `nvstream/http/NvHTTP.java` | Absent: a Steam store game. With it AT treats the id as having no store page or artwork. |
+
+The rest of `stream_curtain.h` decides on the host when to hold the picture back and never crosses the wire:
+`steam_library::curtain_t` with `STEAM` (769, Steam's own app id), `REVEAL_AFTER` (7 s, the default limit),
+`STEAM_ON_PURPOSE` (2 s of Steam in front before it counts) and `UNKNOWN_FOCUS_WAIT` (3 s of a running game counts as
+in front when the focus can't be read).
 
 ## PServerBinder (root on Retroid's ROM)
 

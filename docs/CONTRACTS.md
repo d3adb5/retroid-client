@@ -19,7 +19,7 @@ source root.
 | `local.retroid.tools.action.PANEL_TAB` | bound service, RT → app | MU, TV, EX manifests (the tab service); RT's own SymfoniumTab | RT `PanelTabs.java` (query), `ExternalPage.java` (bind) | Protocol: PANEL_TABS.md. Tabs check the caller is `local.retroid.tools`. |
 | `local.retroid.tools.action.SHORTCUT_ACTIONS` | bound service, RT → app | AT manifest (`mic.MicActionsService`), EX manifest | RT `AppActions.java` | Protocol: SHORTCUT_ACTIONS.md. |
 | `local.retroid.tools.action.SHORTCUT_ACTIONS_CHANGED` | broadcast, app → RT | AT `mic/MicSetting.java` (`setPackage("local.retroid.tools")`, extra `package`) | RT `AppActions.java` (registered while a page shows the actions) | No permission: it carries no data. |
-| `local.retroid.tools.action.SESSIONS_RESYNC` | broadcast, RT → apps | RT `Sessions.java`, to apps with the sessions meta-data, permission `SESSIONS` | AT `sessions/ToolsSessions.java`, MU `sessions/MumlaSessions.java`, TV `sessions/TeeveeSessions.kt`, RA `RetroSessions.java`, this library's `SessionAnnouncer` | Receivers registered in code with broadcast permission `SESSIONS_HOST`, only while a session is open. |
+| `local.retroid.tools.action.SESSIONS_RESYNC` | broadcast, RT → apps | RT `Sessions.java`, to apps with the sessions meta-data, permission `SESSIONS` | AT, MU, TV, EX (all through this library's `SessionAnnouncer`), RA `RetroSessions.java` | Receivers registered in code with broadcast permission `SESSIONS_HOST`, only while a session is open. |
 | `local.retroid.tools.action.SESSIONS_SLEEP` | broadcast, RT → apps with an open session | RT `Sessions.java` | TV `TeeveeSessions.kt`, EX (through `SessionAnnouncer`'s sleep listener) | AT, MU and RA don't listen for it (their sessions go on). |
 | `local.retroid.tools.action.ATHENA_MIC` | broadcast, AT → RT | AT `mic/MicSetting.java` (`setPackage`, extra `on`) | RT manifest (`AthenaMicSwitch$Receiver`, permission `ATHENA_MIC`), `core/quick/AthenaMic.java` | The sender holds `ATHENA_MIC`. Lets RT draw the mic switch without starting Athena. |
 | `local.retroid.tools.action.RETROARCH_LAUNCH` | broadcast, CO → RT | CO `ext/RetroArchLaunch.java` (`setPackage`), enabled by `pat/RetroArchLaunchPatch.kt` | RT `HotkeyService.java` (registered with broadcast permission `RETROARCH_LAUNCH`) | Sent before any RetroArch activity starts. Extras below. |
@@ -46,7 +46,7 @@ source root.
 | Authority and calls | Declared by | Called by | Notes |
 |---|---|---|---|
 | `local.retroid.tools.sessions`: `set`, `close`, `launch` | RT manifest (`SessionProvider`, process `:hotkey`, disabled until shortcuts or sleep mode are on, permission `SESSIONS`) | AT, MU, TV, RA announcers; this library's `SessionAnnouncer` | Spec: SESSIONS.md. No app calls `launch` yet (the spec names Cocoon Imago). |
-| `local.retroid.tools.notice`: `notice_style` → `version`, `style` | RT manifest (`NoticeStyleProvider`, permission `SESSIONS`, checked again in `call()`) | AT `ui/NoticeStyle.java`; this library's `NoticeStyleClient` | Spec: NOTICE_STYLE.md. |
+| `local.retroid.tools.notice`: `notice_style` → `version`, `style` | RT manifest (`NoticeStyleProvider`, permission `SESSIONS`, checked again in `call()`) | AT `ui/StreamNotice.java`, through this library's `NoticeStyleClient` | Spec: NOTICE_STYLE.md. |
 | `net.d3adb5.cocoon.achievements`: `unlock` → `version`, `ok` | CO `ext/AchievementReports.java`, added by `pat/RaSessionsPatch.kt` (permission `net.d3adb5.cocoon.permission.ACHIEVEMENTS`) | RA `RetroAchievementReports.java`, only when CO declares `achievements:1` | Extras and rules: CAPABILITIES.md. |
 | `local.retroid.tools.example.art` | EX manifest (`ArtProvider`, not exported) | RT reads URIs EX grants it (panel `art`) | Sample only. |
 | `com.aure.clustertune.api`: `tuning.get`, `profile.list`, `profile.apply` (`api_version`, `if_revision`; replies `ok`, `code`, `message`, `data`) | ClusterTune (external) | RT `core/quick/ClusterTune.java`, `ClusterTuneSwitch.java` | One end only. |
@@ -81,7 +81,7 @@ source root.
 | `local.retroid.tools` | RT | every client (sender checks, `setPackage`), CO's RETROARCH_LAUNCH; this library's `Tools.PACKAGE` |
 | `local.retroid.athena` | AT | RT `core/quick/AthenaMic.java`, `AthenaPage.java` (release id only) |
 | `rip.moth.cocoonshell.imago` (and `rip.moth.cocoonshell`) | CO | RT `ImeSwap.java` (with `rip.moth.cocoonshell.ui.keyboard.CocoonInputMethodService`), AT `SteamLibrarySync.java`, `CocoonLaunch.java` |
-| `com.retroarch`, `com.retroarch.aarch64`, `com.retroarch.ra32` | RA | RT `core/retroarch/RetroArch.java`, CO `ext/RetroArchLaunch.java` |
+| `com.retroarch`, `com.retroarch.aarch64`, `com.retroarch.ra32` | RA | RT `core/retroarch/RetroArch.java`, CO `ext/RetroArchLaunch.java` (the first two only) |
 | `app.symfonik.music.player` | Symfonium (external) | RT `SymfoniumTab.java` |
 | `com.aure.clustertune`, `com.raofflineproxy`, `com.rp.fota`, Syncthing's | external | RT `core/quick/ClusterTune.java`, `core/sleep/RaProxy.java`, `core/tune/Tuning.java`, `SleepPrefs.java` |
 | a panel tab id `ext:<package>/<service>` | RT's stored format | RT `PanelPrefs.java`, `core/panel/KnownTabs.java` (Mumla's tab preset) |

@@ -38,7 +38,7 @@ a `Messenger`'s binder from `onBind`; answer to `msg.replyTo`.
 
 | what | name | data | your answer |
 |---|---|---|---|
-| 1 | LIST | `version` (int: 2) | ACTIONS |
+| 1 | LIST | `version` (int: 3; 2 or 1 from an older Retroid Tools) | ACTIONS |
 | 2 | RUN | `version`, `id` (string: the action), `app` (string: the package in front when the shortcut was pressed; absent if unknown), `toast` (boolean: whether your message will show as a toast), for a toggle optionally `on`, for a choice or range optionally `value` | DONE |
 
 | what | name | data |

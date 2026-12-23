@@ -1,15 +1,14 @@
-# Session records (draft)
+# Session records
 
-**Draft, protocol version 1.** Decisions of 2026-12-13 folded in. Retroid Tools: the provider and the session model
-(core `sessions/`), on while the shortcuts or sleep mode are; the shortcuts follow the hotkeys a RetroArch announces;
-sleep mode holds, spares and notifies by sessions. RetroArch fork
-(branch `retroid`, not released yet) announces `emulator` sessions. `dumpsys activity provider
-local.retroid.tools/.SessionProvider` lists the open sessions.
+Protocol version 1, decisions of 2026-12-13. Retroid Tools hosts it: the provider and the session model (core
+`sessions/`), on while the shortcuts or sleep mode are; what it does with each session, and what is only planned, is
+under [What Retroid Tools does with them](#what-retroid-tools-does-with-them). The RetroArch fork (branch `retroid`)
+announces `emulator` sessions. `dumpsys activity provider local.retroid.tools/.SessionProvider` lists the open sessions.
 
 Apps tell Retroid Tools what the user is doing in them, as it starts, changes and ends: a RetroArch game and its
 hotkeys, an Athena stream, a Mumla voice chat, a Teevee share or watch. Retroid Tools acts on that (its shortcuts give
-way to RetroArch's hotkeys, sleep mode waits for a call, the refresh rate follows a stream) instead of guessing it from
-`dumpsys`, root reads of other apps' files and timers. A session record is live state only: no history is kept or
+way to RetroArch's hotkeys, sleep mode waits for a call) instead of only guessing it from `dumpsys`, root reads of other
+apps' files and timers. A session record is live state only: no history is kept or
 shared, and it has nothing to do with Cocoon's activity log (Cocoon Imago's "Sync the activity log"), which stays as
 it is.
 
@@ -44,8 +43,9 @@ retroidtools key: `apksigner sign --ks retroidtools.keystore`), or its calls are
 - `knownCerts` lives in Retroid Tools' own manifest, so a new device needs **nothing**: no setting, no command, no
   grant. Installing the apps is all. Another signer is added there, in a Retroid Tools release.
 - The meta-data value lists the kinds the app announces, comma-separated. It is the promise that makes guessing
-  unnecessary: for those kinds, Retroid Tools trusts that no open session means none, and stops reading the app's
-  files, its `dumpsys` entries or its processes. Without it, Retroid Tools keeps guessing for that app as before.
+  unnecessary: with `emulator`, Retroid Tools takes RetroArch's hotkeys from its session and no longer reads its files
+  or processes. Sleep mode's own checks (audio, recordings, call services) still cover every app. Without the
+  meta-data, Retroid Tools keeps guessing for that app as before.
 - Installing the app before Retroid Tools is fine: Android grants the permission when Retroid Tools defines it.
 
 ## Calling
@@ -104,7 +104,7 @@ false with `error`, a string for your log, if the call was refused: bad id, unkn
 | `mic` | string | `on` (the microphone is in use or sent), `muted` (open but muted), `off` |
 
 Apps state facts, never what Retroid Tools should do: whether a voice chat keeps the device awake is Retroid Tools'
-setting, not Mumla's.
+decision, not Mumla's.
 
 ### Kinds and their keys
 
@@ -112,9 +112,9 @@ setting, not Mumla's.
 |---|---|---|
 | `emulator` | RetroArch | `core` (library file, `mgba_libretro_android.so`), `corename` (`mGBA`), `content` (path or `content://` URI; absent without content), `hotkeys` (below), `menu` (boolean: its menu is open), `netplay` (`host` or `client`; absent when off) |
 | `stream` | Athena | `host` (the host's name, as in Athena), `app` (the game's name), `pip` (boolean) |
-| `voice` | Mumla | `server` (the label the user gave it, never an address), `channel`, `deafened` (boolean), `comm_mode` (boolean: it holds Android's communication mode), `camera` (boolean: it sends a webcam) |
+| `voice` | Mumla | `server` (the label the user gave it, never an address), `channel`, `deafened` (boolean), `comm_mode` (boolean: it holds Android's communication mode; Mumla doesn't send it), `camera` (boolean: it sends a webcam) |
 | `watch` | Teevee | `channel`, `floating` (boolean: Teevee's own window over another app) |
-| `share` | Teevee | `channel`, `target` (`screen` or `app`) |
+| `share` | Teevee | `channel`, `target` (`screen` or `app`; Teevee doesn't send it) |
 
 `mic` for `voice`: `on` while transmitting is possible (continuous, voice activity or push-to-talk), `muted` when self
 muted, `off` when deafened or not sending. For `stream`, Athena's microphone setting during the stream.
@@ -171,8 +171,9 @@ A launcher (Cocoon Imago) says what it starts in another app, just before `start
 | `core`, `config` | RetroArch's `LIBRETRO` and `CONFIGFILE` extras, when set |
 | `title`, `platform` | the game's and the platform's names, as the launcher shows them |
 
-Retroid Tools takes the target package for a game player (the refresh rate's "games") and gives `title` to the session
-the player opens within 30 seconds with the same `content`. A player that announces no sessions gets none.
+Retroid Tools gives `title` to the session the player opens within 30 seconds with the same `content`, if that session
+has none. A player that announces no sessions gets none. Counting the target as a game for the refresh rate is planned:
+today a hint changes nothing else. No app sends hints yet.
 
 ## Limits
 
@@ -195,24 +196,32 @@ send its keys only after a reply says that version or more.
 |---|---|---|---|
 | RetroArch | `content`, kind `emulator` | the activity starts (`idle`, hotkeys of the base config); content loaded (`active`, core, content, `fps`, hotkeys after overrides); menu opened or closed (`paused`/`active`, `menu`); hotkeys changed; Netplay on/off | RetroArch exits |
 | Athena | `stream`, kind `stream` | connecting (`starting`); connected (`active`, host, app, `fps`, `mic`); kept in the background or back in front (`background`); parked decoder (`paused`); microphone toggled; picture-in-picture | disconnected, whatever the cause |
-| Mumla | `voice`, kind `voice` | connecting or reconnecting (`starting`); synchronized (`active`); channel, mute, deafen, communication mode, webcam changes | disconnected for good (not while it reconnects) |
+| Mumla | `voice`, kind `voice` | connecting or reconnecting (`starting`); synchronized (`active`); channel, mute, deafen, webcam changes | disconnected for good (not while it reconnects) |
 | Teevee | `watch`, kind `watch` | connecting, live, floating or not, muted or not | the watch ends or fails |
-| Teevee | `share`, kind `share` | connecting, streaming, target, audio | the share stops |
+| Teevee | `share`, kind `share` | connecting, streaming, audio | the share stops |
 | Cocoon Imago | (`launch`) | before starting a game in another app | |
 
 ## What Retroid Tools does with them
 
-| session | Retroid Tools |
-|---|---|
-| `emulator` `hotkeys` | Shortcuts and modifiers in RetroArch use them (Shortcuts.activeIn, Modifiers.activeIn) the moment they arrive and on every change; no root read of RetroArch's config, `/proc` or history for a RetroArch with the meta-data |
-| `emulator` `fps` | Tuning's "60 Hz outside games": the full rate while it is in front (as today for games) |
-| `emulator` | Never holds sleep mode: a game left open at screen off sleeps like anything else |
-| `stream` | Full rate while in front at `fps` above 60; the Settings tab's Athena microphone switch shows while a stream is open, in front or in the background, and its state is `mic`, without binding Athena; never holds sleep mode (Athena at screen off, below) |
-| `voice` | Sleep mode waits while `starting` or `active` (setting); CallMode lets go when the only other holder of the communication mode is a voice session that drops `comm_mode` or closes, without `dumpsys audio` every 15 s |
-| `watch` | Sleep mode waits while `starting` or `active` with `audio` true; a muted watch doesn't (setting). SESSIONS_SLEEP tells Teevee to end it |
-| `share` | Sleep mode waits while `starting` or `active` (setting) |
-| any `suspended` session | Sleep mode's "Close apps" leaves its package's tasks, and its freezing skips the package |
-| `launch` | The target counts as a game for the refresh rate; `title` goes to the matching session |
+Code paths are Retroid Tools': `core/` = its plain Java, `app/` = the APK. "planned" rows are not built.
+
+| session | Retroid Tools | status |
+|---|---|---|
+| `emulator` `hotkeys` | Shortcuts and modifiers in RetroArch use them the moment they arrive and on every change; no root read of RetroArch's config, `/proc` or history for a RetroArch with the meta-data | done: core `sessions/EmulatorHotkeys`, `hotkey/Shortcuts.activeIn`, `hotkey/Modifiers.activeIn`; app `HotkeyService.hotkeysOf` |
+| `emulator` `fps` | "60 Hz outside games" takes its rate from it (today it goes by the app's category and the chosen apps, `RefreshPolicy`) | planned |
+| `emulator` | Never holds sleep mode: a game left open at screen off sleeps like anything else | done: core `sessions/SleepHolds.holds` |
+| `stream` `fps` | Full rate while in front at `fps` above 60 | planned |
+| `stream` `mic` | The Settings tab's Athena microphone switch follows the session, without binding Athena (today: Athena's `ATHENA_MIC` broadcast and the shortcut actions' LIST) | planned |
+| `stream` | Never holds sleep mode (Athena at screen off, below) | done: core `sessions/SleepHolds.holds` |
+| `voice` | Sleep mode waits while `starting` or `active` | done: core `sessions/SleepHolds.holds` |
+| `voice` `comm_mode` | CallMode lets go when the only other holder of the communication mode is a voice session that drops it or closes (today it reads `dumpsys audio` every 15 s) | planned |
+| `watch` | Sleep mode waits while `starting` or `active` with `audio` true; a muted watch doesn't | done: core `sessions/SleepHolds.holds` |
+| `share` | Sleep mode waits while `starting` or `active` | done: core `sessions/SleepHolds.holds` |
+| any open session | `SESSIONS_SLEEP` tells its app that sleep mode starts (Teevee ends a watch) | done: app `Sessions.notifySleep` |
+| any `suspended` session | Sleep mode's "Close apps" leaves its package's tasks, and its freezing skips the package | done: core `sessions/SleepHolds.spared`; app `SleepRun` |
+| `launch` `title` | Goes to the matching session | done: core `sessions/SessionTable.titled` |
+| `launch` | The target counts as a game for the refresh rate | planned |
+| all | The battery log tags its samples with the open sessions' spans (a battery estimate per game or stream) | planned |
 
 Only these hold sleep mode: Mumla's voice, Teevee's share, Teevee's watch with sound (core `SleepHolds`). Holds are
 event-driven: while sleep mode waits on one, a change of the sessions (or of the call services, below) checks again at
@@ -229,19 +238,19 @@ resumes by itself; Retroid Tools triggers nothing.
 - A `stream` never holds sleep mode.
 - Sleep mode must not end the suspension: its "Close apps" leaves the tasks of a package with a `suspended` session,
   and its freezing skips that package (`SleepHolds.spared`).
-- Ship this before Athena's suspend: an older Retroid Tools closes Athena's task in sleep mode (no automatic resume).
+- A Retroid Tools that doesn't spare `suspended` packages closes Athena's task in sleep mode (no automatic resume).
 
 ### Until every app announces
 
 - RetroArch: the root read of its config, overrides and autoconfig stays as the fallback for a RetroArch without the
   meta-data (the official app, an older fork build), until every device the user cares about runs the fork.
-- Sleep mode's checks for apps without the meta-data stay as they are (mode stack, recordings, players, foreground
+- Sleep mode's other checks stay, for every app (mode stack, recordings, players, foreground
   services of type microphone or phoneCall), but the daemon learns of foreground-service changes from an
   `IProcessObserver` (registered once sleep mode is on; core `FgsTracker`) instead of reading `dumpsys activity
   services` at each check. One `dumpsys` read at registration seeds it with what already runs; `dumpsys` stays the
   fallback when the observer can't be registered.
 
-The daemon (sleep mode, CallMode) can't call the provider: `:hotkey` sends it the open sessions over its socket on
+The daemon (sleep mode) can't call the provider: `:hotkey` sends it the open sessions over its socket on
 each change (protocol `sessions`, core `SessionSnapshot`: package, id, kind, state and `audio`, nothing else), and
 again when a daemon starts. As sleep mode starts, the daemon broadcasts `local.retroid.tools.action.SLEEP_STARTED` to
 `:hotkey` (only senders holding `DUMP`, as shell does), which sends SESSIONS_SLEEP to the apps.
@@ -259,14 +268,3 @@ no session open), CPU time in 10 ms ticks:
   foreground service starting or stopping). So the session record and the observer add well under 1 mA, far inside
   the 10 mA budget. The total draw with the screen off and adb sampling it (device kept awake) was ~258 mA: that is
   the device, not attributable here.
-
-## Order of work
-
-1. Retroid Tools: the provider and the session model (core `sessions/`), on only while used.
-2. RetroArch fork announces `emulator` with `hotkeys`; HotkeyService uses them. Then Cocoon Imago's `RETROARCH_LAUNCH`
-   patch goes (its activity-start wrapper stays, for Netplay); the root read stays as the fallback above.
-3. Sleep mode's holds from sessions, event-driven; the daemon's `IProcessObserver`.
-4. Athena (`stream`, the microphone switch from the session, screen-off pause or throttle with Ares).
-5. Mumla (`voice`), Teevee (`watch`, `share`).
-
-Later: the battery log tags its samples with the open sessions' spans (a battery estimate per game or per stream).

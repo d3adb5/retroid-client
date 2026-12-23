@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased (0.1.0)
+## 0.2.0
+
+Capability declarations are version 1; Retroid Tools declares them from 1.26.0.
+
+- Capability declarations (CAPABILITIES.md): the meta-data `local.retroid.capabilities`, `Capabilities` parses it,
+  `PeerCapabilities` reads another app's. A missing declaration never turns off an existing link.
+
+## 0.1.0
 
 The protocol classes moved out of Retroid Tools' core, with client classes for the apps.
 
@@ -10,10 +17,7 @@ The protocol classes moved out of Retroid Tools' core, with client classes for t
 | Shortcut actions | 3 | 1.19.0 |
 | Session records | 1 | 1.19.0 |
 | Notice style | 1 | 1.19.0 |
-| Capability declarations | 1 | (next) |
 
-- Capability declarations (CAPABILITIES.md): the meta-data `local.retroid.capabilities`, `Capabilities` parses it,
-  `PeerCapabilities` reads another app's. A missing declaration never turns off an existing link.
 - Session records: `steam_app_id` is no key of a `stream` session any more (nothing read it).
 - The builders write a key only when given (no `label` or `checked` by default); `Item.badges(String...)` sends the
   spec's string array, `badgeList` a list. An app's messages stay what they were when it moves onto the library.

@@ -44,9 +44,9 @@ only when SHOW says 12 or more, and keep your rows otherwise.
 Version 13, marked "(version 13)", adds **tabs**: a submenu may hold 2 to 4 tabs (L1/R1), and a tab's content may hold
 2 to 4 **inner tabs** (L2/R2, in a bar above the status line); see Tabs in a tab. An older panel refuses a submenu with
 tabs and draws nothing of inner tabs: send them only when SHOW says 13 or more, and your version 12 content otherwise.
-**Removed in Retroid Tools 1.25.1** (still protocol version 13): the item types `canvas` and `grid` and the `choice` style `inline` (only the sample used
-them). The panel refuses them as an unknown type or style, which refuses the content (see below); older panels still
-take them.
+**Removed in Retroid Tools 1.25.1** (still protocol version 13): the item types `canvas` and `grid` and the `choice`
+style `inline` (only the sample used them). The panel refuses them as an unknown type or style, which refuses the
+content (see below); older panels still take them.
 A complete sample on this library is `paneltab-example` in Retroid Tools' repository (`./gradlew
 :paneltab-example:assembleDebug`): point anyone writing a tab there.
 

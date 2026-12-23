@@ -28,11 +28,14 @@ sending); the token only decides new behaviour, or picks the better path when bo
 added together with its token) is used only when the peer declares the token at the needed level. Nothing waits for
 a peer: an absent or refusing peer is a no-op.
 
+The token says whether a link is worth trying; the version inside each message stays the authority on how to talk. A
+reader that would drop a fallback because of a token also checks that the peer holds the link's permission.
+
 ## Tokens
 
 | Token | Level | Declared by | Means | Used by | Fallback without it |
 |---|---|---|---|---|---|
-| `sessions` | 1 | RetroArch fork, Retroid Tools | Announces sessions (SESSIONS.md); Retroid Tools: hosts them | Retroid Tools (hotkeys from the session, RESYNC targets); Cocoon Imago (skips RETROARCH_LAUNCH for such a RetroArch) | The meta-data `local.retroid.tools.sessions` (kinds), as before |
+| `sessions` | 1 | RetroArch fork, Retroid Tools | Announces sessions (SESSIONS.md); on Retroid Tools only: hosts them | Retroid Tools (hotkeys from the session, RESYNC targets); Cocoon Imago (skips RETROARCH_LAUNCH for such a RetroArch) | The meta-data `local.retroid.tools.sessions` (kinds), as before |
 | `netplay` | 1 | RetroArch fork ≥ `-retroid.1` | Launch extras `NETPLAY_HOST`, `NETPLAY_CONNECT`, `NETPLAY_PORT`, `NETPLAY_NICK` | Cocoon Imago | versionName contains `-retroid` (level from `-retroid.N`: 1 → 1, ≥ 2 → 2); else the command port |
 | `netplay` | 2 | RetroArch fork ≥ `-retroid.2` | Adds `NETPLAY_MITM_SESSION` (relay joins) | Cocoon Imago | as above |
 | `achievements` | 1 | RetroArch fork; Cocoon Imago | RetroArch reports each unlock to Cocoon Imago; Cocoon Imago takes them (below) | each other | None: a new link. Cocoon matches unlocks by RetroAchievements' times |
@@ -40,6 +43,14 @@ a peer: an absent or refusing peer is a no-op.
 | `launch-game` | 1 | Cocoon Imago | The `LAUNCH_GAME` activity | — (Athena resolves the activity) | As before |
 | `library-changed` | 1 | Cocoon Imago | The `LIBRARY_CHANGED` receiver | — (Athena sends it unconditionally) | As before |
 | `notice-style` | 1 | Retroid Tools | `notice_style.cfg` and the `notice_style` call (NOTICE_STYLE.md) | — | As before |
+| `panel-host` | 13 | Retroid Tools | Shows other apps' Quick Panel tabs (PANEL_TABS.md) | — (informational) | As before |
+| `panel-tab` | 13 | Mumla, Teevee | Offers a Quick Panel tab (PANEL_TABS.md) | — (informational) | As before |
+| `actions-host` | 3 | Retroid Tools | Lists and runs other apps' shortcut actions (SHORTCUT_ACTIONS.md) | — (informational) | As before |
+| `shortcut-actions` | 3 | Athena, and any app that offers actions | Offers shortcut actions (SHORTCUT_ACTIONS.md) | — (informational) | As before |
+| `notice-style-reader` | 1 | Athena, RetroArch fork | Draws its notices in the published style (NOTICE_STYLE.md) | — (informational) | As before |
+
+Host and provider have separate tokens. The level of these five is the protocol version of the spec named. Builds made
+before a token existed don't declare it.
 
 Tokens marked "informational" are declared so a future change can depend on them; nothing reads them today.
 

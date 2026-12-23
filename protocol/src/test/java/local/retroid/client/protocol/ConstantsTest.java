@@ -26,6 +26,11 @@ public class ConstantsTest {
         assertEquals("notice_style.cfg", NoticeStyle.FILE);
         assertEquals("local.retroid.capabilities", Capabilities.META_DATA);
         assertEquals("notice_style", NoticeStyle.METHOD);
+        assertEquals("panel-host", Capabilities.PANEL_HOST);
+        assertEquals("panel-tab", Capabilities.PANEL_TAB);
+        assertEquals("actions-host", Capabilities.ACTIONS_HOST);
+        assertEquals("shortcut-actions", Capabilities.SHORTCUT_ACTIONS);
+        assertEquals("notice-style-reader", Capabilities.NOTICE_STYLE_READER);
     }
 
     @Test

@@ -14,7 +14,7 @@ public final class Capabilities {
     public static final String META_DATA = "local.retroid.capabilities";
 
     // Tokens of the family (CAPABILITIES.md lists who declares each and what a level adds).
-    /** The session record protocol (SESSIONS.md), as a client. */
+    /** The session record protocol (SESSIONS.md): the app announces; on Retroid Tools only, it hosts. */
     public static final String SESSIONS = "sessions";
     /** RetroArch fork: NETPLAY_* launch extras (1), plus NETPLAY_MITM_SESSION (2). */
     public static final String NETPLAY = "netplay";
@@ -28,6 +28,17 @@ public final class Capabilities {
     public static final String LIBRARY_CHANGED = "library-changed";
     /** Retroid Tools publishes the notice style (NOTICE_STYLE.md). */
     public static final String NOTICE_STYLE = "notice-style";
+    // The level of the five below is the protocol's VERSION.
+    /** Shows other apps' Quick Panel tabs ({@link TabProtocol}). */
+    public static final String PANEL_HOST = "panel-host";
+    /** Offers a Quick Panel tab. */
+    public static final String PANEL_TAB = "panel-tab";
+    /** Lists and runs other apps' shortcut actions ({@link ActionProtocol}). */
+    public static final String ACTIONS_HOST = "actions-host";
+    /** Offers shortcut actions. */
+    public static final String SHORTCUT_ACTIONS = "shortcut-actions";
+    /** Draws its notices in the published style ({@link NoticeStyle}). */
+    public static final String NOTICE_STYLE_READER = "notice-style-reader";
 
     private static final Capabilities NONE = new Capabilities(Collections.<String, Integer>emptyMap());
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `PanelTabService`: a content too large for Binder no longer counts as the panel being gone (the tab stayed frozen
+  until reopened): its size is logged and the panel shows one row saying so until a smaller content is sent.
+
 ## 0.2.0
 
 Capability declarations are version 1; Retroid Tools declares them from 1.26.0.

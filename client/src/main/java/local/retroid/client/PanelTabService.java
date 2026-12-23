@@ -11,11 +11,12 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
+import android.os.Parcel;
 import android.os.RemoteException;
+import android.os.TransactionTooLargeException;
 import android.util.Log;
 import java.util.HashMap;
 import java.util.Map;
-import local.retroid.client.protocol.MapSink;
 import local.retroid.client.protocol.panel.Content;
 import local.retroid.client.protocol.panel.PanelEvent;
 
@@ -24,7 +25,8 @@ import local.retroid.client.protocol.panel.PanelEvent;
  * the permission BIND_PANEL_TAB. The panel binds it, SHOWs it, sends EVENTs and HIDEs it; this class answers SHOW
  * with {@link #build()} and sends it again on {@link #invalidate()} while shown, only when it changed or an EVENT
  * came since (the panel already shows the user's change: only a CONTENT can take it back). Every callback runs on
- * the main thread. A panel older than {@link Content#MIN_VERSION} gets {@link Content#outdated()}.
+ * the main thread. A panel older than {@link Content#MIN_VERSION} gets {@link Content#outdated()}. A content too large
+ * for Binder is logged with its size and shows as one row saying so, until a smaller one is sent.
  */
 public abstract class PanelTabService extends Service {
     private static final String TAG = "RetroidClient";
@@ -41,14 +43,31 @@ public abstract class PanelTabService extends Service {
     private final Runnable send = new Runnable() {
         @Override
         public void run() {
-            sendNow();
+            link.send();
         }
     };
-    private Messenger panel;
-    private int version;
+    private final TabLink<Messenger> link = new TabLink<>(new TabLink.Host<Messenger>() {
+        @Override
+        public Content build() {
+            return PanelTabService.this.build();
+        }
+
+        @Override
+        public TabLink.Sent send(Messenger panel, Content content, boolean withIcons) {
+            Bundle data = BundleSink.bundle(content);
+            Icons icons = withIcons ? icons(PanelTabService.this.getClass()) : null;
+            if (icons != null) {
+                icons.writeTo(data);
+            }
+            return deliver(panel, MSG_CONTENT, data);
+        }
+
+        @Override
+        public void hidden() {
+            onHidden();
+        }
+    });
     private boolean statusLine = true;
-    private boolean iconsSent;
-    private Map<String, Object> last;
 
     /** The whole content now (called on the main thread, while shown). */
     protected abstract Content build();
@@ -92,7 +111,7 @@ public abstract class PanelTabService extends Service {
 
     /** The panel's protocol version, as SHOW said (0 before). */
     protected final int version() {
-        return version;
+        return link.version();
     }
 
     /** Whether the tab's status line shows (else put its facts in the rows). */
@@ -101,7 +120,7 @@ public abstract class PanelTabService extends Service {
     }
 
     protected final boolean isShown() {
-        return panel != null;
+        return link.panel() != null;
     }
 
     /** The main thread's handler this service runs on. */
@@ -114,13 +133,18 @@ public abstract class PanelTabService extends Service {
      * Only in answer to an EVENT, within 10 s; false if not shown.
      */
     protected final boolean launch(PendingIntent intent, boolean close) {
+        Messenger panel = link.panel();
         if (panel == null) {
             return false;
         }
         Bundle data = new Bundle();
         data.putParcelable(KEY_INTENT, intent);
         data.putBoolean(KEY_CLOSE, close);
-        return deliver(MSG_LAUNCH, data);
+        TabLink.Sent sent = deliver(panel, MSG_LAUNCH, data);
+        if (sent == TabLink.Sent.GONE) {
+            hide();
+        }
+        return sent == TabLink.Sent.OK;
     }
 
     private void handle(Message message) {
@@ -130,18 +154,14 @@ public abstract class PanelTabService extends Service {
         Bundle data = message.getData();
         switch (message.what) {
             case MSG_SHOW:
-                panel = message.replyTo;
-                version = data.getInt(KEY_VERSION, 1);
+                link.show(message.replyTo, data.getInt(KEY_VERSION, 1));
                 statusLine = data.getBoolean(KEY_STATUS_LINE, true);
-                iconsSent = false;
-                last = null;
                 handler.removeCallbacks(send);
                 onShown();
-                sendNow();
+                link.send();
                 break;
             case MSG_EVENT:
-                if (version == 0 || version >= Content.MIN_VERSION) { // a panel too old gets no rows to act on
-                    last = null; // the panel changed its own row: the next content goes out even if equal
+                if (link.event()) {
                     onEvent(PanelEvent.from(BundleSink.map(data)));
                 }
                 break;
@@ -155,32 +175,7 @@ public abstract class PanelTabService extends Service {
 
     private void hide() {
         handler.removeCallbacks(send);
-        if (panel != null) {
-            panel = null;
-            onHidden();
-        }
-    }
-
-    private void sendNow() {
-        if (panel == null) {
-            return;
-        }
-        Content content = version >= Content.MIN_VERSION ? build() : Content.outdated();
-        Map<String, Object> now = MapSink.of(content);
-        if (iconsSent && MapSink.same(now, last)) {
-            return;
-        }
-        Bundle data = BundleSink.bundle(content);
-        if (!iconsSent) {
-            Icons icons = version >= Content.MIN_VERSION ? icons(getClass()) : null;
-            if (icons != null) {
-                icons.writeTo(data);
-            }
-            iconsSent = true;
-        }
-        if (deliver(MSG_CONTENT, data)) {
-            last = now;
-        }
+        link.hide();
     }
 
     private Icons icons(Class<?> owner) {
@@ -192,16 +187,28 @@ public abstract class PanelTabService extends Service {
         }
     }
 
-    private boolean deliver(int what, Bundle data) {
+    private static TabLink.Sent deliver(Messenger panel, int what, Bundle data) {
         Message message = Message.obtain(null, what);
         message.setData(data);
         try {
             panel.send(message);
-            return true;
+            return TabLink.Sent.OK;
+        } catch (TransactionTooLargeException e) {
+            Log.w(TAG, "message " + what + " too large for Binder: " + size(data) + " bytes");
+            return TabLink.Sent.TOO_LARGE;
         } catch (RemoteException e) {
             Log.i(TAG, "panel gone");
-            hide();
-            return false;
+            return TabLink.Sent.GONE;
+        }
+    }
+
+    private static int size(Bundle data) {
+        Parcel parcel = Parcel.obtain();
+        try {
+            data.writeToParcel(parcel, 0);
+            return parcel.dataSize();
+        } finally {
+            parcel.recycle();
         }
     }
 }

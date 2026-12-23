@@ -28,6 +28,8 @@ protocol/src/main/java/local/retroid/client/protocol/   no Android imports (Retr
 protocol/src/test/java/                                 JUnit: builders -> MapSink golden maps
 client/src/main/java/local/retroid/client/              compiled against android.jar by each app
   BundleSink, PanelTabService, ShortcutActionsService, SessionAnnouncer, NoticeStyleClient, PeerCapabilities, Icons, Tools
+  TabLink, SessionBook                                  what the two services send and when: no Android, not public
+client/src/test/java/                                   JUnit: those two against a fake panel and a fake Retroid Tools
 docs/                                                   the specs and CONTRACTS.md
 ci/next-version.sh                                      the release version from Conventional Commits
 ```
@@ -60,7 +62,8 @@ public final class MyTab extends PanelTabService {
 The service is declared as each spec says (action, permission, label). `invalidate()` sends the content again only if
 it changed, or once after an EVENT (the panel already shows the user's change, so call it after every event). The
 builders write a key only when you give it: what a message carries is what the code says, nothing by default. A
-panel older than version 13 gets one "Update Retroid Tools" row. Shortcut actions subclass
+panel older than version 13 gets one "Update Retroid Tools" row; a content too large for Binder is logged with its
+size and shows as one row saying so. Shortcut actions subclass
 `ShortcutActionsService` (`actions()`, `run(Run)`); sessions go through `SessionAnnouncer.get(context).set(id, state)`
 (a `SessionState`, a Map or a Bundle), a no-op without Retroid Tools and for a state equal to the last;
 `NoticeStyleClient.read(context)` (off the main thread) returns the style or null. For tests, `MapSink.of(content)`

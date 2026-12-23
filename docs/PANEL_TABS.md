@@ -576,7 +576,8 @@ data.putBundle("layout", layout);
 ```
 
 Images travel in the message itself: keep them small (a few hundred KB in all), as a binder transaction is limited to
-about 1 MB.
+about 1 MB. A larger CONTENT never reaches the panel: `Messenger.send` throws a `TransactionTooLargeException`, which
+does not mean the panel is gone (retroid-client's `PanelTabService` logs the size and sends one text row instead).
 
 ## Example
 

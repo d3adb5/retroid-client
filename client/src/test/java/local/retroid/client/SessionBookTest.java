@@ -18,6 +18,7 @@ public class SessionBookTest {
 
     private final List<String> calls = new ArrayList<>();
     private final List<String> listens = new ArrayList<>();
+    private final List<Runnable> delayed = new ArrayList<>();
     private Sent answer = Sent.TAKEN;
 
     private final SessionBook book = new SessionBook(new SessionBook.Transport() {
@@ -32,6 +33,11 @@ public class SessionBookTest {
         @Override
         public void listen(boolean resync, boolean sleep) {
             listens.add(resync + " " + sleep);
+        }
+
+        @Override
+        public void later(Runnable retry) {
+            delayed.add(retry);
         }
     });
 
@@ -112,6 +118,91 @@ public class SessionBookTest {
         answer = Sent.TAKEN;
         book.resendAll();
         assertCalls("set a active 3");
+    }
+
+    /** The delay is over for every resend scheduled so far. */
+    private void elapse() {
+        List<Runnable> due = new ArrayList<>(delayed);
+        delayed.clear();
+        for (Runnable r : due) {
+            r.run();
+        }
+    }
+
+    @Test
+    public void aRefusedStateArrivesOnceAfterTheDelay() {
+        answer = Sent.REFUSED;
+        book.set("a", LIVE, false);
+        assertCalls("set a active 1");
+        answer = Sent.TAKEN;
+        elapse();
+        assertCalls("set a active 2");
+        book.set("a", LIVE, false);
+        elapse();
+        assertCalls();
+    }
+
+    @Test
+    public void aStateRefusedEveryTimeIsResentOncePerChange() {
+        answer = Sent.REFUSED;
+        book.set("a", LIVE, false);
+        book.set("a", LIVE, false);
+        assertEquals(1, delayed.size());
+        elapse();
+        elapse();
+        book.set("a", LIVE, false);
+        elapse();
+        assertCalls("set a active 1", "set a active 2", "set a active 3", "set a active 4");
+        book.set("a", PAUSED, false);
+        elapse();
+        elapse();
+        assertCalls("set a paused 5", "set a paused 6");
+    }
+
+    @Test
+    public void aChangeDuringTheWaitLeavesOnlyItsOwnResend() {
+        answer = Sent.REFUSED;
+        book.set("a", LIVE, false);
+        Runnable stale = delayed.remove(0);
+        book.set("a", PAUSED, false);
+        stale.run();
+        answer = Sent.TAKEN;
+        elapse();
+        assertCalls("set a active 1", "set a paused 2", "set a paused 3");
+    }
+
+    @Test
+    public void aCloseDuringTheWaitCancelsTheResend() {
+        answer = Sent.REFUSED;
+        book.set("a", LIVE, false);
+        answer = Sent.TAKEN;
+        book.close("a", false);
+        elapse();
+        assertCalls("set a active 1", "close a null 2");
+    }
+
+    @Test
+    public void aRefusedResendOfAllIsRetriedToo() {
+        book.set("a", LIVE, false);
+        answer = Sent.REFUSED;
+        book.resendAll();
+        answer = Sent.TAKEN;
+        elapse();
+        assertCalls("set a active 1", "set a active 2", "set a active 3");
+    }
+
+    @Test
+    public void aBrokenCallOrAnAbsentRetroidToolsSchedulesNothing() {
+        answer = Sent.FAILED;
+        book.set("a", LIVE, false);
+        answer = Sent.ABSENT;
+        book.set("b", LIVE, false);
+        assertTrue(delayed.isEmpty());
+        answer = Sent.REFUSED;
+        book.set("c", LIVE, false);
+        answer = Sent.ABSENT;
+        elapse();
+        assertTrue(delayed.isEmpty());
     }
 
     @Test

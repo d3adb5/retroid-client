@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `SessionAnnouncer`: a `set` Retroid Tools refuses (its rate limit) is sent once more 1.5 s later, so the last state
+  of a burst no longer stays wrong until the next change.
 - `PanelTabService`: a content too large for Binder no longer counts as the panel being gone (the tab stayed frozen
   until reopened): its size is logged and the panel shows one row saying so until a smaller content is sent.
 

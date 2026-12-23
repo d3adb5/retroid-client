@@ -16,8 +16,9 @@ import android.util.Log;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import local.retroid.client.protocol.sessions.SessionState;
 
 /**
@@ -33,10 +34,13 @@ public final class SessionAnnouncer {
         void onSleep(Map<String, Map<String, Object>> open);
     }
 
+    /** Past Retroid Tools' one-second rate window. */
+    private static final long RETRY_MS = 1500;
+
     private static SessionAnnouncer instance;
 
     private final Context app;
-    private final ExecutorService sender = Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService sender = Executors.newSingleThreadScheduledExecutor();
     /** This process's token: Retroid Tools closes our sessions when it dies. */
     private final Binder token = new Binder();
     // Sending thread only.
@@ -49,6 +53,11 @@ public final class SessionAnnouncer {
         @Override
         public void listen(boolean resync, boolean sleep) {
             receive(resync, sleep);
+        }
+
+        @Override
+        public void later(Runnable retry) {
+            sender.schedule(retry, RETRY_MS, TimeUnit.MILLISECONDS);
         }
     });
     private IBinder toolsToken;
@@ -117,7 +126,8 @@ public final class SessionAnnouncer {
 
     /**
      * Opens session {@code id} or replaces its whole state (Strings, Booleans, Integers, Longs, Floats, Doubles; other
-     * values are left out). The same state again sends nothing, unless the last send was refused or failed.
+     * values are left out). The same state again sends nothing, unless the last send was refused or failed. A refused
+     * state is also sent once more by itself after 1.5 s.
      */
     public void set(final String id, Map<String, ?> state) {
         Map<String, Object> sendable = new LinkedHashMap<>();
@@ -204,7 +214,7 @@ public final class SessionAnnouncer {
             Bundle reply = client.call(method, id, call);
             if (reply != null && !reply.getBoolean(KEY_OK)) {
                 Log.w(TAG, method + " " + id + " refused: " + reply.getString(KEY_ERROR));
-                sent = SessionBook.Sent.FAILED;
+                sent = SessionBook.Sent.REFUSED;
             }
             watch(reply == null ? null : reply.getBinder(KEY_TOKEN));
         } catch (RemoteException | RuntimeException e) {

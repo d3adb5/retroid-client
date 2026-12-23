@@ -179,6 +179,7 @@ today a hint changes nothing else. No app sends hints yet.
 
 - Send on change only: never per frame, per statistics tick or per talk burst. A few calls per session per minute at
   most; Retroid Tools refuses `set` and `launch` calls beyond 10 per second per app (`close` always gets through).
+  After a refused `set`, send the latest state once more 1 to 2 s later, at most once per change (the library does).
 - At most 8 open sessions per app; strings at most 256 characters (`content`, `config` and `hotkeys` 1024; a longer
   `title` is cut to 80); `fps` 0 to 1000. An unknown key is ignored, so newer keys may be sent to any version; a known
   key of the wrong type or value, or past its length, refuses the whole call (`error` names it).

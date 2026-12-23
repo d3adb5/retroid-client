@@ -38,6 +38,11 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
+// SpecsTest reads them.
+tasks.test {
+    inputs.files(fileTree("docs"), "README.md").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // The language check: every source also compiles as Java 8 (-Xlint:-options: javac 21 calls release 8 obsolete).
 val java8Check by tasks.registering(JavaCompile::class) {
     source(sourceSets.main.get().java, sourceSets["client"].java)

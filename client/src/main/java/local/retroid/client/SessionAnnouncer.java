@@ -13,13 +13,9 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import local.retroid.client.protocol.sessions.SessionState;
@@ -44,13 +40,19 @@ public final class SessionAnnouncer {
     /** This process's token: Retroid Tools closes our sessions when it dies. */
     private final Binder token = new Binder();
     // Sending thread only.
-    private final Map<String, Map<String, Object>> open = new LinkedHashMap<>();
-    /** Sessions whose last set was refused or failed: the same state again is sent again. */
-    private final Set<String> unsent = new HashSet<>();
-    private long seq;
+    private final SessionBook book = new SessionBook(new SessionBook.Transport() {
+        @Override
+        public SessionBook.Sent send(String method, String id, Map<String, Object> extras) {
+            return call(method, id, extras);
+        }
+
+        @Override
+        public void listen(boolean resync, boolean sleep) {
+            receive(resync, sleep);
+        }
+    });
     private IBinder toolsToken;
-    private boolean listening;
-    private boolean listeningSleep;
+    private boolean receiving;
     private volatile SleepListener sleepListener;
 
     private final IBinder.DeathRecipient toolsDied = new IBinder.DeathRecipient() {
@@ -99,7 +101,7 @@ public final class SessionAnnouncer {
         sender.execute(new Runnable() {
             @Override
             public void run() {
-                listen();
+                book.listen(sleepListener != null);
             }
         });
     }
@@ -132,12 +134,7 @@ public final class SessionAnnouncer {
         sender.execute(new Runnable() {
             @Override
             public void run() {
-                if (copy.equals(open.get(id)) && !unsent.contains(id)) {
-                    return;
-                }
-                open.put(id, copy);
-                listen();
-                send(METHOD_SET, id, SessionState.setExtras(copy, ++seq));
+                book.set(id, copy, sleepListener != null);
             }
         });
     }
@@ -146,11 +143,7 @@ public final class SessionAnnouncer {
         sender.execute(new Runnable() {
             @Override
             public void run() {
-                if (open.remove(id) != null) {
-                    send(METHOD_CLOSE, id, SessionState.closeExtras(++seq));
-                }
-                unsent.remove(id);
-                listen();
+                book.close(id, sleepListener != null);
             }
         });
     }
@@ -159,33 +152,26 @@ public final class SessionAnnouncer {
         SleepListener listener = sleepListener;
         Log.i(TAG, "sleep mode starts");
         if (listener != null) {
-            listener.onSleep(Collections.unmodifiableMap(new LinkedHashMap<>(open)));
+            listener.onSleep(book.open());
         }
     }
 
     private void resendAll(String why) {
-        if (!open.isEmpty()) {
-            Log.i(TAG, why + ": sending " + open.size() + " sessions again");
+        int count = book.open().size();
+        if (count > 0) {
+            Log.i(TAG, why + ": sending " + count + " sessions again");
         }
-        List<Map.Entry<String, Map<String, Object>>> all = new ArrayList<>(open.entrySet());
-        for (Map.Entry<String, Map<String, Object>> e : all) {
-            send(METHOD_SET, e.getKey(), SessionState.setExtras(e.getValue(), ++seq));
-        }
+        book.resendAll();
     }
 
-    // RESYNC (and SLEEP with a listener) only while a session is open: registered in code, never in the manifest.
-    private void listen() {
-        boolean want = !open.isEmpty();
-        boolean wantSleep = want && sleepListener != null;
-        if (want == listening && wantSleep == listeningSleep) {
-            return;
-        }
-        if (listening) {
+    // Registered in code, never in the manifest.
+    private void receive(boolean resync, boolean sleep) {
+        if (receiving) {
             app.unregisterReceiver(receiver);
         }
-        if (want) {
+        if (resync) {
             IntentFilter filter = new IntentFilter(ACTION_RESYNC);
-            if (wantSleep) {
+            if (sleep) {
                 filter.addAction(ACTION_SLEEP);
             }
             if (Build.VERSION.SDK_INT >= 33) {
@@ -194,40 +180,40 @@ public final class SessionAnnouncer {
                 app.registerReceiver(receiver, filter, PERMISSION_HOST, null);
             }
         }
-        listening = want;
-        listeningSleep = wantSleep;
+        receiving = resync;
     }
 
-    private void send(String method, String id, Map<String, Object> extras) {
+    private SessionBook.Sent call(String method, String id, Map<String, Object> extras) {
         Bundle call = new Bundle();
         for (Map.Entry<String, Object> e : extras.entrySet()) {
             put(call, e.getKey(), e.getValue());
         }
         call.putBinder(KEY_TOKEN, token);
-        unsent.remove(id);
         ContentProviderClient client;
         try {
             // Unstable: Retroid Tools dying mid-call must not take this process down. Null: absent or not listening.
             client = app.getContentResolver().acquireUnstableContentProviderClient(AUTHORITY);
         } catch (SecurityException e) {
-            return; // no SESSIONS permission
+            return SessionBook.Sent.ABSENT; // no SESSIONS permission
         }
         if (client == null) {
-            return;
+            return SessionBook.Sent.ABSENT;
         }
+        SessionBook.Sent sent = SessionBook.Sent.TAKEN;
         try {
             Bundle reply = client.call(method, id, call);
             if (reply != null && !reply.getBoolean(KEY_OK)) {
                 Log.w(TAG, method + " " + id + " refused: " + reply.getString(KEY_ERROR));
-                unsent.add(id);
+                sent = SessionBook.Sent.FAILED;
             }
             watch(reply == null ? null : reply.getBinder(KEY_TOKEN));
         } catch (RemoteException | RuntimeException e) {
             Log.w(TAG, method + " " + id + ": " + e);
-            unsent.add(id);
+            sent = SessionBook.Sent.FAILED;
         } finally {
             release(client);
         }
+        return sent;
     }
 
     @SuppressWarnings("deprecation")

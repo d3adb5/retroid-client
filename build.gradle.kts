@@ -15,6 +15,7 @@ sourceSets {
     main { java.setSrcDirs(listOf("protocol/src/main/java")) }
     test { java.setSrcDirs(listOf("protocol/src/test/java")) }
     create("client") { java.setSrcDirs(listOf("client/src/main/java")) }
+    create("clientTest") { java.setSrcDirs(listOf("client/src/test/java")) }
 }
 
 val androidPlatform = providers.gradleProperty("androidPlatform").getOrElse("android-36")
@@ -30,6 +31,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     "clientCompileOnly"(files(androidJar))
     "clientImplementation"(sourceSets.main.get().output)
+    "clientTestImplementation"("junit:junit:4.13.2")
+    "clientTestImplementation"(sourceSets.main.get().output)
+    "clientTestImplementation"(sourceSets["client"].output)
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -43,6 +47,12 @@ tasks.test {
     inputs.files(fileTree("docs"), "README.md").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// The client's classes without Android (SessionBook, TabLink): no android.jar here, so they can't start needing it.
+val clientTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets["clientTest"].output.classesDirs
+    classpath = sourceSets["clientTest"].runtimeClasspath
+}
+
 // The language check: every source also compiles as Java 8 (-Xlint:-options: javac 21 calls release 8 obsolete).
 val java8Check by tasks.registering(JavaCompile::class) {
     source(sourceSets.main.get().java, sourceSets["client"].java)
@@ -54,5 +64,5 @@ val java8Check by tasks.registering(JavaCompile::class) {
 }
 
 tasks.check {
-    dependsOn(java8Check, tasks.named("compileClientJava"))
+    dependsOn(java8Check, clientTest, tasks.named("compileClientJava"))
 }

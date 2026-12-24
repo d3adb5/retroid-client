@@ -3,6 +3,18 @@
 Shared protocol constants, client services and the protocol specs (docs/) of Retroid Tools' integrations. Public
 repository: nothing about devices, networks, accounts or other apps' unfixed weaknesses goes into it or its issues.
 
+## Scope
+
+- Protocol constants/builders, client services (PanelTabService: panels < 13 get Content.outdated(), an "Update Retroid
+  Tools" row; ShortcutActionsService, SessionAnnouncer, NoticeStyleClient), the four specs (docs/: PANEL_TABS,
+  SHORTCUT_ACTIONS, SESSIONS, NOTICE_STYLE) and CONTRACTS.md; ci/next-version.sh, the release version script of all
+  four.
+- Compiled as sources by its users: submodule libs/retroid-client in Retroid Tools, Athena, Mumla and Teevee; README.md,
+  "Using it".
+- Order of a protocol change: a tag here, then Retroid Tools (host and its round-trip test), then the apps. Before a
+  tag, every string of CONTRACTS.md must match the apps' sources.
+- Tests: `./gradlew check` (README.md, "Building and testing").
+
 ## Open work
 
 GitHub issues of d3adb5/retroid-client: `gh issue list -R d3adb5/retroid-client --label P1` (then P2, P3).

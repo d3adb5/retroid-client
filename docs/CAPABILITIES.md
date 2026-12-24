@@ -61,8 +61,8 @@ Tokens marked "informational" are declared so a future change can depend on them
   password request with the password set in RetroArch (`netplay_password`). Refused, RetroArch joins again and asks the
   user. Without the extra, or with no password set, it asks at once, as stock RetroArch does.
 - The extra never carries a password. The answer gives the host a salted hash of the user's password, so a launcher
-  sends the extra only for rooms it takes for the user's own. Cocoon Imago: a passworded room on the local network, or
-  a passworded lobby room under the Netplay nickname set in RetroArch (not the default one).
+  sends the extra only for rooms it takes for the user's own. Cocoon Imago: only a passworded room on the local network.
+  Lobby and relay rooms never get it, whatever their host is named: a name can be copied.
 - `NETPLAY_NICK` (level 1) replaces the nickname set in RetroArch. Cocoon Imago doesn't send it: the
   user's nickname applies.
 

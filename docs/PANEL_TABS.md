@@ -541,7 +541,8 @@ chip). "Reset the layout" (it asks first) puts back the tab's own arrangement an
 changes is kept (a drop that moves something, a label toggled): until then the tab's current default applies, so a
 tab that changes its default is followed. A part kept in the user's arrangement that the tab neither sent last nor
 puts in its default shows dimmed, "(not sent now)", until Reset drops it; parts in the default that are absent for a
-while (buttons while disconnected) keep their place quietly. Under it,
+while (buttons while disconnected) keep their place quietly. A `buttons` row's own buttons can be put in another
+order or hidden there too, and their names turned off for the whole tab; the tab still sends the row as before. Under it,
 the tab's own sizes (its per-tab look: `tab.<package>.list.button_height` and the rest, see Retroid Tools' LOOK.md).
 The same screen turns the tab's status line on or off (Settings > Quick Panel > Tabs: Status line), which SHOW's
 `status_line` reports; a parts tab needs nothing from it, an items tab may move that information into its rows.

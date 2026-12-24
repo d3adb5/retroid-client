@@ -48,7 +48,7 @@ reader that would drop a fallback because of a token also checks that the peer h
 | `panel-tab` | 13 | Mumla, Teevee | Offers a Quick Panel tab (PANEL_TABS.md) | — (informational) | As before |
 | `actions-host` | 3 | Retroid Tools | Lists and runs other apps' shortcut actions (SHORTCUT_ACTIONS.md) | — (informational) | As before |
 | `shortcut-actions` | 3 | Athena, and any app that offers actions | Offers shortcut actions (SHORTCUT_ACTIONS.md) | — (informational) | As before |
-| `notice-style-reader` | 1 | Athena, RetroArch fork | Draws its notices in the published style (NOTICE_STYLE.md) | — (informational) | As before |
+| `notice-style-reader` | 1 | Athena | Draws its notices in the published style (NOTICE_STYLE.md) | — (informational) | As before |
 
 Host and provider have separate tokens. The level of these five is the protocol version of the spec named. Builds made
 before a token existed don't declare it.

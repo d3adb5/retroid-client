@@ -8,9 +8,10 @@ its own notices natively (no overlay from Retroid Tools over a game); this file 
 
 Two routes to the same text:
 
-- **File**, for apps with all-files access (RetroArch): `/sdcard/Android/media/local.retroid.tools/notice_style.cfg`
-  (shared storage; `Context.getExternalMediaDirs()[0]` of Retroid Tools). Nothing to set up on a device. Android 11+
-  closes another app's non-media files there to apps without all-files access.
+- **File**, for apps with all-files access (none of the family today; the RetroArch fork read it up to `-retroid.8`):
+  `/sdcard/Android/media/local.retroid.tools/notice_style.cfg` (shared storage;
+  `Context.getExternalMediaDirs()[0]` of Retroid Tools). Nothing to set up on a device. Android 11+ closes another
+  app's non-media files there to apps without all-files access.
 - **Provider**, for every other app (Athena): `ContentResolver.call(Uri.parse("content://local.retroid.tools.notice"),
   "notice_style", null, null)` returns a Bundle with `version` (int, 1) and `style` (String: the file's exact text,
   `enabled = false` while the switch is off). The caller needs `local.retroid.tools.permission.SESSIONS`

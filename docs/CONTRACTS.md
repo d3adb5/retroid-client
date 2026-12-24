@@ -91,7 +91,7 @@ source root.
 
 | Path | Written by | Read by |
 |---|---|---|
-| `/sdcard/Android/media/local.retroid.tools/notice_style.cfg` | RT `NoticeStyleFile.java` (atomically, through a `.tmp`) | RA (`notification_style_path`, `gfx_widgets.c`); format: NOTICE_STYLE.md |
+| `/sdcard/Android/media/local.retroid.tools/notice_style.cfg` | RT `NoticeStyleFile.java` (atomically, through a `.tmp`) | (no app of the family; the RetroArch fork did up to `-retroid.8`); format: NOTICE_STYLE.md |
 | `/storage/emulated/0/Android/data/<RetroArch package>/files/retroarch.cfg` | RetroArch | RT `res/raw/retroarch_hotkeys.sh` (root), CO `ext/RetroArchHardcore.java`, `ext/RetroArchNetplay.java` |
 | `<Steam shortcuts folder>/<game>.art` (a `[steamappid]` line first) | AT `utils/SteamLibrarySync.java`, one per Steam game of the host | CO (a game of its `athena` platform: art by the Steam id, launched as `ACTION_VIEW` on the file to AT `ShortcutTrampoline`) |
 | `/data/boot_start.sh` | RT `res/raw/boot_hook.sh` (installed as root) | Retroid's `pservice` at boot |

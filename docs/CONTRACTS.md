@@ -37,7 +37,8 @@ source root.
 | `on` (boolean) | ATHENA_MIC | AT `MicSetting.java` | RT `AthenaMicSwitch.java`, `core/quick/AthenaMic.java` | |
 | `package`, `rom`, `core`, `config` | RETROARCH_LAUNCH | CO `ext/RetroArchLaunch.java` (copied from RetroArch's `ROM`, `LIBRETRO`, `CONFIGFILE`) | RT `HotkeyService.java` | |
 | `ROM`, `LIBRETRO`, `CONFIGFILE` | RetroArch's launch intent (upstream) | Cocoon's launch | RA `platform_unix.c`, `RetroActivityCommon.java`; CO reads them to relay | Upstream RetroArch contract. |
-| `NETPLAY_HOST`, `NETPLAY_CONNECT`, `NETPLAY_PORT`, `NETPLAY_NICK`, `NETPLAY_MITM_SESSION` | RetroArch's launch intent (the fork only) | CO `ext/RetroArchNetplay.java` (the fork is known by a versionName containing `-retroid`) | RA `platform_unix.c` (as `-H`, `-C`, `--port`, `--nick`, `--mitm-session`) | With a `CONFIGFILE` that `#include`s RetroArch's own. |
+| `NETPLAY_HOST`, `NETPLAY_CONNECT`, `NETPLAY_PORT`, `NETPLAY_MITM_SESSION`, `NETPLAY_OWN_PASSWORD` | RetroArch's launch intent (the fork only) | CO `ext/RetroArchNetplay.java` (the level from the `netplay` capability, else a versionName containing `-retroid`) | RA `platform_unix.c` (the first four as `-H`, `-C`, `--port`, `--mitm-session`) | With a `CONFIGFILE` that `#include`s RetroArch's own. `NETPLAY_OWN_PASSWORD` only at `netplay:3`: CAPABILITIES.md. |
+| `NETPLAY_NICK` | RetroArch's launch intent (the fork only) | (no sender in code) | RA `platform_unix.c` (as `--nick`) | Replaces the nickname set in RetroArch; Cocoon Imago leaves the user's. |
 | `folder`, `source` | LIBRARY_CHANGED | AT `SteamLibrarySync.java` (`source` = Athena) | CO `ext/LibraryReceiver.java` | CO also takes `platform`, `platforms`. |
 | `folder`, `path`, `fallback` (PendingIntent) | LAUNCH_GAME | AT `CocoonLaunch.java` | CO `ext/LaunchGame.java` (checks `fallback`'s creator package) | CO also takes `platform`. |
 
@@ -69,7 +70,7 @@ source root.
 | Name | Where | Read by | Values |
 |---|---|---|---|
 | `local.retroid.tools.sessions` (application) | AT `stream`, MU `voice`, TV `watch,share`, RA `emulator`, EX `watch` | RT `Sessions.java` (RESYNC targets), `HotkeyService.java` (a RetroArch that announces its hotkeys) | The kinds the app announces. |
-| `local.retroid.capabilities` (application) | RT `sessions:1 retroarch-launch:1 notice-style:1`; RA `sessions:1 netplay:2 achievements:1`; CO (one token per patch) `retroarch-launch:1 launch-game:1 library-changed:1 achievements:1` | RT `HotkeyService.java`, `Sessions.java`; CO `ext/RetroArchNetplay.java`, `ext/RetroArchLaunch.java`, the unlock attribution; RA (CO's `achievements`) | Spec, tokens and the compatibility rule: [CAPABILITIES.md](CAPABILITIES.md). |
+| `local.retroid.capabilities` (application) | RT `sessions:1 retroarch-launch:1 notice-style:1`; RA `sessions:1 netplay:3 achievements:1`; CO (one token per patch) `retroarch-launch:1 launch-game:1 library-changed:1 achievements:1` | RT `HotkeyService.java`, `Sessions.java`; CO `ext/RetroArchNetplay.java`, `ext/RetroArchLaunch.java`, the unlock attribution; RA (CO's `achievements`) | Spec, tokens and the compatibility rule: [CAPABILITIES.md](CAPABILITIES.md). |
 | `local.retroid.tools.panel_tab.requires` (service) | RT's SymfoniumTab (`app.symfonik.music.player`) | RT `PanelTabs.java` | The tab is listed only while that app is installed. |
 | `<queries>` `local.retroid.tools` | AT, MU, TV, RA, EX, CO (RETROARCH_LAUNCH patch) | Android 11+ package visibility | Needed for the sender check and the providers. |
 | `<queries>` `rip.moth.cocoonshell.imago`, `rip.moth.cocoonshell` | AT | | |

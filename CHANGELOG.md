@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CAPABILITIES.md: `netplay:3`, the launch extra `NETPLAY_OWN_PASSWORD`. CONTRACTS.md: `NETPLAY_NICK` has no sender.
 - Capability tokens `panel-host`, `panel-tab`, `actions-host`, `shortcut-actions` and `notice-style-reader`
   (constants in `Capabilities`, CAPABILITIES.md). Informational: a missing declaration changes nothing.
 - `SessionAnnouncer`: a `set` Retroid Tools refuses (its rate limit) is sent once more 1.5 s later, so the last state

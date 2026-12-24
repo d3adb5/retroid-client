@@ -79,10 +79,14 @@ Both extras go beside `NETPLAY_CONNECT` and count for that one join; with `NETPL
   launcher knows what it sent. A launcher makes it immutable, one-shot and explicit (its own activity). If it can't be
   sent, RetroArch joins again and opens its dialog, as at level 3.
 - Without either extra nothing changes from level 3.
-- The password travels only in the launch intent. RetroArch keeps it in memory until the host accepts or refuses it, or
-  the join ends without asking; it takes it off its activity's intent once read and never writes it to its config,
-  arguments or log. The system holds the launch intent while RetroArch's activity lives. A launcher never logs or stores
-  it, and leaves both extras out of anything it relays about the launch (`RETROARCH_LAUNCH`).
+- The password travels only in the launch intent, which a launcher makes explicit (RetroArch's component): an implicit
+  one could be resolved to another app. RetroArch keeps it in memory until the host accepts or refuses it, or the join
+  ends without asking (a launch whose content never loads: until that process's next join or launch); it takes it off
+  its activity's intent once read and never writes it to its config, arguments or log. The system holds the launch
+  intent while RetroArch's activity lives, and gives it again to an activity it restarts. A launcher never logs or
+  stores it, and leaves both extras out of anything it relays about the launch (`RETROARCH_LAUNCH`).
+- RetroArch's activity is exported, so any app can send these extras. It gains nothing by it: the `PendingIntent` runs
+  as its creator, gets nothing added and carries no answer back.
 - The host gets a salted hash, as from the dialog.
 
 ## Achievement unlocks: RetroArch → Cocoon Imago (`achievements:1` on both)

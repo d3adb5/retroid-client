@@ -4,7 +4,8 @@
 
 - CAPABILITIES.md, CONTRACTS.md: `netplay:4`, the launch extras `NETPLAY_PASSWORD` (a room's password for one join) and
   `NETPLAY_PASSWORD_ASK` (a `PendingIntent`: the launcher asks the user, in place of RetroArch's dialog). Its creator
-  also proves who launches: from this level `NETPLAY_OWN_PASSWORD` counts only from an app signed with RetroArch's key.
+  also proves who launches: from this level `NETPLAY_OWN_PASSWORD` counts only from an app signed with RetroArch's key,
+  and not in a launch redone from the recent apps.
 - CAPABILITIES.md: `netplay:3`, the launch extra `NETPLAY_OWN_PASSWORD`. CONTRACTS.md: `NETPLAY_NICK` has no sender.
 - Capability tokens `panel-host`, `panel-tab`, `actions-host`, `shortcut-actions` and `notice-style-reader`
   (constants in `Capabilities`, CAPABILITIES.md). Informational: a missing declaration changes nothing.

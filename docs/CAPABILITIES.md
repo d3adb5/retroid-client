@@ -85,6 +85,10 @@ Both extras go beside `NETPLAY_CONNECT` and count for that one join; with `NETPL
   system records a `PendingIntent`'s creator; RetroArch takes it for a known launcher when that app is signed with
   RetroArch's own key (as for the signature permissions between the apps) and visible to it (`<queries>`: Cocoon
   Imago, Retroid Tools). Anything else, also a stock RetroArch or a launcher signed otherwise: the dialog, no error.
+  A launch Android redoes from the recent apps (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`) is no launcher's either: the
+  room at that address may be another by then.
+- The proof says who made the `PendingIntent`, not who sent the launch: on Android 13 a `singleInstance` activity
+  can't learn its sender, and nobody but the system can read what a `PendingIntent` targets.
 - A launcher that sends `NETPLAY_OWN_PASSWORD` but leaves the question to RetroArch cancels its `PendingIntent` before
   the launch: the creator still shows, and the send that fails opens the dialog. It sends the pair at level 3 too,
   where the second extra is ignored. A launcher gives such a `PendingIntent` to RetroArch alone: whoever holds one of

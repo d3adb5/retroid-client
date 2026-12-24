@@ -39,7 +39,7 @@ reader that would drop a fallback because of a token also checks that the peer h
 | `netplay` | 1 | RetroArch fork ≥ `-retroid.1` | Launch extras `NETPLAY_HOST`, `NETPLAY_CONNECT`, `NETPLAY_PORT`, `NETPLAY_NICK` | Cocoon Imago | versionName contains `-retroid` (level from `-retroid.N`: 1 → 1, ≥ 2 → 2); else the command port |
 | `netplay` | 2 | RetroArch fork ≥ `-retroid.2` | Adds `NETPLAY_MITM_SESSION` (relay joins) | Cocoon Imago | as above |
 | `netplay` | 3 | RetroArch fork ≥ `-retroid.9` | Adds `NETPLAY_OWN_PASSWORD` (below) | Cocoon Imago | Not sent; the versionName never gives this level. A fork below 3 answers every room's password request with its own password |
-| `netplay` | 4 | RetroArch fork (first release after `-retroid.9` that declares it) | Adds `NETPLAY_PASSWORD` and `NETPLAY_PASSWORD_ASK` (below); `NETPLAY_OWN_PASSWORD` counts only with the latter as proof of the launcher | Cocoon Imago (the proof; its prompt is planned) | Not sent; RetroArch asks in its own dialog |
+| `netplay` | 4 | RetroArch fork (first release after `-retroid.9` that declares it) | Adds `NETPLAY_PASSWORD` with `NETPLAY_PASSWORD_ROOM`, and `NETPLAY_PASSWORD_ASK` (below); `NETPLAY_OWN_PASSWORD` counts only with the last as proof of the launcher | Cocoon Imago, for a RetroArch signed with its own key | Not sent; RetroArch asks in its own dialog |
 | `achievements` | 1 | RetroArch fork; Cocoon Imago | RetroArch reports each unlock to Cocoon Imago; Cocoon Imago takes them (below) | each other | None: a new link. Cocoon matches unlocks by RetroAchievements' times |
 | `retroarch-launch` | 1 | Cocoon Imago (sender), Retroid Tools (receiver) | The `RETROARCH_LAUNCH` broadcast | — (informational) | Sent as before |
 | `launch-game` | 1 | Cocoon Imago | The `LAUNCH_GAME` activity | — (Athena resolves the activity) | As before |
@@ -71,10 +71,16 @@ Tokens marked "informational" are declared so a future change can depend on them
 
 ## A room's password asked by the launcher (`netplay:4`)
 
-Both extras go beside `NETPLAY_CONNECT` and count for that one join; with `NETPLAY_HOST` they are ignored.
+These extras go beside `NETPLAY_CONNECT` and count for that one join; with `NETPLAY_HOST` they are ignored. What a
+launch says of passwords (`NETPLAY_OWN_PASSWORD` too) is for the room it joins, by address, port and relay session: when
+its content never loads and another room is joined later, from RetroArch's menu, that one gets no answer and the dialog
+asks.
 
 - `NETPLAY_PASSWORD` (string, at most 127 bytes of UTF-8): the join answers the room's password request with it. It
   wins over `NETPLAY_OWN_PASSWORD`; empty = absent.
+- `NETPLAY_PASSWORD_ROOM` (string): the room `NETPLAY_PASSWORD` is for, `<address>|<port>|<session>` with the launch's
+  own `NETPLAY_CONNECT`, `NETPLAY_PORT` and `NETPLAY_MITM_SESSION` (nothing after the last bar without one). RetroArch
+  ignores a password without it, or with another room's.
 - `NETPLAY_PASSWORD_ASK` (`PendingIntent` of the launcher's): the launcher asks the user itself. Where RetroArch would
   open its password dialog for that join, it sends the `PendingIntent` instead and quits: the host refused the answer,
   or it asks and the launch gave none (also `NETPLAY_OWN_PASSWORD` with no password set). Nothing is added to it: the
@@ -85,7 +91,8 @@ Both extras go beside `NETPLAY_CONNECT` and count for that one join; with `NETPL
   system records a `PendingIntent`'s creator; RetroArch takes it for a known launcher when that app is signed with
   RetroArch's own key (as for the signature permissions between the apps) and visible to it (`<queries>`: Cocoon
   Imago, Retroid Tools). Anything else, also a stock RetroArch or a launcher signed otherwise: the dialog, no error.
-  A launch Android redoes from the recent apps (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`) is no launcher's either: the
+- A launch Android redoes (from the recent apps, `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`, or with a saved state after
+  the process died) joins again without any of these extras, `NETPLAY_OWN_PASSWORD` included, and the dialog asks: the
   room at that address may be another by then.
 - The proof says who made the `PendingIntent`, not who sent the launch: on Android 13 a `singleInstance` activity
   can't learn its sender, and nobody but the system can read what a `PendingIntent` targets.
@@ -96,11 +103,15 @@ Both extras go beside `NETPLAY_CONNECT` and count for that one join; with `NETPL
 - Without either extra a join asks in the dialog, as at level 3 without `NETPLAY_OWN_PASSWORD`.
 - The password travels only in the launch intent, which a launcher makes explicit (RetroArch's component): an implicit
   one could be resolved to another app. RetroArch keeps it in memory until the host accepts or refuses it, or the join
-  ends without asking (a launch whose content never loads: until that process's next join or launch); it takes it off
-  its activity's intent once read and never writes it to its config, arguments or log. The system holds the launch
-  intent while RetroArch's activity lives, and gives it again to an activity it restarts. A launcher never logs or
-  stores it, and leaves both extras out of anything it relays about the launch (`RETROARCH_LAUNCH`).
-- RetroArch's activity is exported, so any app can send these two extras, and they need no proof. It gains nothing by
+  ends without asking (a launch whose content never loads: until that process's next join, whatever the room, or
+  launch); it takes it off its activity's intent once read and never writes it to its config, arguments or log. The
+  system holds the launch intent while RetroArch's activity lives, and gives it again to an activity it restarts. A
+  launcher never logs or stores it, and leaves these extras out of anything it relays about the launch
+  (`RETROARCH_LAUNCH`).
+- Any app can take RetroArch's package name where RetroArch isn't installed, and declare a level. So a launcher hands
+  a password only to a RetroArch it knows: Cocoon Imago to one signed with its own key; it treats any other as level 3.
+  The official RetroArch declares no level, so there is nothing to check it for.
+- RetroArch's activity is exported, so any app can send these extras, and they need no proof. It gains nothing by
   it: `NETPLAY_PASSWORD` is the sender's own secret (its hash tells the room's host nothing of the user's), and the
   `PendingIntent` runs as its creator, gets nothing added and carries no answer back.
 - The host gets a salted hash, as from the dialog.

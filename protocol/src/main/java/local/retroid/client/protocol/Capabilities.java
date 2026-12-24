@@ -16,7 +16,10 @@ public final class Capabilities {
     // Tokens of the family (CAPABILITIES.md lists who declares each and what a level adds).
     /** The session record protocol (SESSIONS.md): the app announces; on Retroid Tools only, it hosts. */
     public static final String SESSIONS = "sessions";
-    /** RetroArch fork: NETPLAY_* launch extras (1), plus NETPLAY_MITM_SESSION (2), plus NETPLAY_OWN_PASSWORD (3). */
+    /**
+     * RetroArch fork: NETPLAY_* launch extras (1), plus NETPLAY_MITM_SESSION (2), plus NETPLAY_OWN_PASSWORD (3), plus
+     * NETPLAY_PASSWORD and NETPLAY_PASSWORD_ASK (4).
+     */
     public static final String NETPLAY = "netplay";
     /** RetroArch fork: reports unlocks to Cocoon Imago; Cocoon Imago: takes them. */
     public static final String ACHIEVEMENTS = "achievements";

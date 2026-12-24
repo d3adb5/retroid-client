@@ -8,7 +8,7 @@ link only when the other end has it, and keeps working with an older or stock pe
 One application meta-data, on `<application>`:
 
 ```xml
-<meta-data android:name="local.retroid.capabilities" android:value="sessions:1 netplay:3 achievements:1" />
+<meta-data android:name="local.retroid.capabilities" android:value="sessions:1 netplay:4 achievements:1" />
 ```
 
 - Tokens separated by white space, each `name:N` or a bare `name` (= `name:1`).
@@ -39,6 +39,7 @@ reader that would drop a fallback because of a token also checks that the peer h
 | `netplay` | 1 | RetroArch fork ≥ `-retroid.1` | Launch extras `NETPLAY_HOST`, `NETPLAY_CONNECT`, `NETPLAY_PORT`, `NETPLAY_NICK` | Cocoon Imago | versionName contains `-retroid` (level from `-retroid.N`: 1 → 1, ≥ 2 → 2); else the command port |
 | `netplay` | 2 | RetroArch fork ≥ `-retroid.2` | Adds `NETPLAY_MITM_SESSION` (relay joins) | Cocoon Imago | as above |
 | `netplay` | 3 | RetroArch fork ≥ `-retroid.9` | Adds `NETPLAY_OWN_PASSWORD` (below) | Cocoon Imago | Not sent; the versionName never gives this level. A fork below 3 answers every room's password request with its own password |
+| `netplay` | 4 | RetroArch fork (first release after `-retroid.9` that declares it) | Adds `NETPLAY_PASSWORD` and `NETPLAY_PASSWORD_ASK` (below) | — (Cocoon Imago's prompt is planned) | Not sent; RetroArch asks in its own dialog |
 | `achievements` | 1 | RetroArch fork; Cocoon Imago | RetroArch reports each unlock to Cocoon Imago; Cocoon Imago takes them (below) | each other | None: a new link. Cocoon matches unlocks by RetroAchievements' times |
 | `retroarch-launch` | 1 | Cocoon Imago (sender), Retroid Tools (receiver) | The `RETROARCH_LAUNCH` broadcast | — (informational) | Sent as before |
 | `launch-game` | 1 | Cocoon Imago | The `LAUNCH_GAME` activity | — (Athena resolves the activity) | As before |
@@ -65,6 +66,24 @@ Tokens marked "informational" are declared so a future change can depend on them
   Lobby and relay rooms never get it, whatever their host is named: a name can be copied.
 - `NETPLAY_NICK` (level 1) replaces the nickname set in RetroArch. Cocoon Imago doesn't send it: the
   user's nickname applies.
+
+## A room's password asked by the launcher (`netplay:4`)
+
+Both extras go beside `NETPLAY_CONNECT` and count for that one join; with `NETPLAY_HOST` they are ignored.
+
+- `NETPLAY_PASSWORD` (string, at most 127 bytes of UTF-8): the join answers the room's password request with it. It
+  wins over `NETPLAY_OWN_PASSWORD`; empty = absent.
+- `NETPLAY_PASSWORD_ASK` (`PendingIntent` of the launcher's): the launcher asks the user itself. Where RetroArch would
+  open its password dialog for that join, it sends the `PendingIntent` instead and quits: the host refused the answer,
+  or it asks and the launch gave none (also `NETPLAY_OWN_PASSWORD` with no password set). Nothing is added to it: the
+  launcher knows what it sent. A launcher makes it immutable, one-shot and explicit (its own activity). If it can't be
+  sent, RetroArch joins again and opens its dialog, as at level 3.
+- Without either extra nothing changes from level 3.
+- The password travels only in the launch intent. RetroArch keeps it in memory until the host accepts or refuses it, or
+  the join ends without asking; it takes it off its activity's intent once read and never writes it to its config,
+  arguments or log. The system holds the launch intent while RetroArch's activity lives. A launcher never logs or stores
+  it, and leaves both extras out of anything it relays about the launch (`RETROARCH_LAUNCH`).
+- The host gets a salted hash, as from the dialog.
 
 ## Achievement unlocks: RetroArch → Cocoon Imago (`achievements:1` on both)
 

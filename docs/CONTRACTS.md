@@ -139,9 +139,11 @@ What a difference means:
 - An Ares host here is one whose capabilities name it (`server_name`); no other host is judged.
 
 Bumping it: a change on the wire raises the number in Ares and in the clients that implement it, and adds a line below,
-together with the tables that follow. A client announces the version it was written against, even if it uses only some
-of the additions. The Hestia API's own range (`hestia_protocol`, `min_client_protocol`, `max_client_protocol`) stays as it
-is: it tells whether the API's calls may be used, not whether a stream works.
+together with the tables that follow. Prefer a MINOR: after a MAJOR, a client from 1.6.0 on starts no stream with a peer
+of the other MAJOR, so both sides are released together, and older clients go on without noticing. A client announces
+the version it was written against, even if it uses only some of the additions. The Hestia API's own range
+(`hestia_protocol`, `min_client_protocol`, `max_client_protocol`) stays as it is: it tells whether the API's calls may be
+used, not whether a stream works.
 
 - 1.0.0 (before 2026-11-05): GameStream and the Hestia API v1 as inherited, with `virtualDisplay` and
   `clientHdrCapDisplayData`.

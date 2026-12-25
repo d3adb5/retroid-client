@@ -11,6 +11,11 @@
   user, in place of RetroArch's dialog). Its creator also proves who launches: from this level `NETPLAY_OWN_PASSWORD`
   counts only from an app signed with RetroArch's key. None of them counts in a launch Android redoes.
 - CAPABILITIES.md: `netplay:3`, the launch extra `NETPLAY_OWN_PASSWORD`. CONTRACTS.md: `NETPLAY_NICK` has no sender.
+- SESSIONS.md, "Relay": Retroid Tools tells apps that declare `session-listener:1` which stream runs
+  (`SESSION_CHANGED`), for a launcher that tracks games; constants in `SessionProtocol` and `Capabilities`. Nobody else
+  gets anything.
+- CAPABILITIES.md, CONTRACTS.md: `switch-game:1`, a player that switches between its games itself, with the launch extra
+  `net.d3adb5.cocoon.extra.KEPT` it sends back when the picked game didn't start.
 - Capability tokens `panel-host`, `panel-tab`, `actions-host`, `shortcut-actions` and `notice-style-reader`
   (constants in `Capabilities`, CAPABILITIES.md). Informational: a missing declaration changes nothing.
 - `SessionAnnouncer`: a `set` Retroid Tools refuses (its rate limit) is sent once more 1.5 s later, so the last state

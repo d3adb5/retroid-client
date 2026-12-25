@@ -43,6 +43,8 @@ reader that would drop a fallback because of a token also checks that the peer h
 | `achievements` | 1 | RetroArch fork; Cocoon Imago | RetroArch reports each unlock to Cocoon Imago; Cocoon Imago takes them (below) | each other | None: a new link. Cocoon matches unlocks by RetroAchievements' times |
 | `retroarch-launch` | 1 | Cocoon Imago (sender), Retroid Tools (receiver) | The `RETROARCH_LAUNCH` broadcast | — (informational) | Sent as before |
 | `launch-game` | 1 | Cocoon Imago | The `LAUNCH_GAME` activity | — (Athena resolves the activity) | As before |
+| `switch-game` | 1 | Athena (a player) | Starting another of its games ends the running one itself, with at most one question; it takes the launch extra `KEPT` (below) | Cocoon Imago (launches without its own dialog and without closing the player) | Cocoon asks to close the player and force-stops it |
+| `session-listener` | 1 | Cocoon Imago | Takes the relay of open stream sessions (SESSIONS.md, "Relay") | Retroid Tools (sends it to nobody else) | None: a new link. The launcher tracks only what it launched |
 | `library-changed` | 1 | Cocoon Imago | The `LIBRARY_CHANGED` receiver | — (Athena sends it unconditionally) | As before |
 | `notice-style` | 1 | Retroid Tools | `notice_style.cfg` and the `notice_style` call (NOTICE_STYLE.md) | — | As before |
 | `panel-host` | 13 | Retroid Tools | Shows other apps' Quick Panel tabs (PANEL_TABS.md) | — (informational) | As before |
@@ -115,6 +117,20 @@ asks.
   it: `NETPLAY_PASSWORD` is the sender's own secret (its hash tells the room's host nothing of the user's), and the
   `PendingIntent` runs as its creator, gets nothing added and carries no answer back.
 - The host gets a salted hash, as from the dialog.
+
+## Another game of a running player (`switch-game:1`)
+
+- A launcher that starts a game (`VIEW` of its file) in a player declaring the token leaves the running one to it: no
+  dialog, no force-stop. The player ends its game or stream itself, and asks once if the start would lose something
+  (Athena: the host would quit a running game).
+- Such a start carries `net.d3adb5.cocoon.extra.KEPT`, a `PendingIntent` of the launcher's. The player sends it, once
+  and with nothing added, when the picked game doesn't start after all: the user cancelled or went on with the running
+  game, or the host can't be reached. It sends nothing when the game starts. The launcher then tracks the game from
+  before again, if it still runs.
+- The launcher makes it immutable, one-shot and explicit (its own unexported receiver) and cancels it with its next
+  start of that player: a send that fails is no error. The player takes it only from a creator it knows (Cocoon's
+  packages) and never needs it: another launcher's start has none.
+- Opening the player itself (its icon, a shortcut) is no such start.
 
 ## Achievement unlocks: RetroArch → Cocoon Imago (`achievements:1` on both)
 

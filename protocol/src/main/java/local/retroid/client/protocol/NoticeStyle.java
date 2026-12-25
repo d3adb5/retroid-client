@@ -149,9 +149,9 @@ public final class NoticeStyle {
                 || v.equals("off")) && fallback;
     }
 
-    private static int parseColor(String value) {
+    static int parseColor(String value) {
         String v = value.startsWith("#") ? value.substring(1) : value;
-        if (v.length() != 6) {
+        if (!v.matches("[0-9A-Fa-f]{6}")) { // parseInt would take a sign
             throw new NumberFormatException(value);
         }
         return 0xFF000000 | Integer.parseInt(v, 16);
@@ -161,7 +161,7 @@ public final class NoticeStyle {
         return Math.max(min, Math.min(max, value));
     }
 
-    private static String hex(int color) {
+    static String hex(int color) {
         return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
     }
 

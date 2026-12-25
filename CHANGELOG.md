@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Panel look, version 1 (PANEL_LOOK.md): the `look` call beside the notice style's, for apps whose own menus follow the
+  Quick Panel's look. `PanelLook` parses it (a missing value is the app's own), `PanelLookClient` asks for it and tells
+  an absent Retroid Tools from an older one; capability `panel-look`. Needs the first Retroid Tools that declares it.
 - NOTICE_STYLE.md, CONTRACTS.md, CAPABILITIES.md: the RetroArch fork reads `notice_style.cfg` again and declares
   `notice-style-reader`.
 - CAPABILITIES.md, CONTRACTS.md: `netplay:4`, the launch extras `NETPLAY_PASSWORD` (a room's password for one join),

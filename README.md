@@ -1,9 +1,9 @@
 # retroid-client
 
 The client side of [Retroid Tools](docs/CONTRACTS.md)' protocols, for apps that add a Quick Panel tab, offer shortcut
-actions, announce sessions or read the notice style: plain Java (the Java 8 language, Android API 21 unless gated by
-`SDK_INT`), no Kotlin, no AndroidX, no resources. Retroid Tools compiles the same protocol classes and its tests read
-what these builders write, so host and clients can't drift.
+actions, announce sessions, read the notice style or follow the panel's look: plain Java (the Java 8 language, Android
+API 21 unless gated by `SDK_INT`), no Kotlin, no AndroidX, no resources. Retroid Tools compiles the same protocol
+classes and its tests read what these builders write, so host and clients can't drift.
 
 | Protocol | Version | Spec | Client side |
 |---|---|---|---|
@@ -11,6 +11,7 @@ what these builders write, so host and clients can't drift.
 | Shortcut actions | 3 | [SHORTCUT_ACTIONS.md](docs/SHORTCUT_ACTIONS.md) | `ShortcutActionsService`, `protocol.actions.*` |
 | Session records | 1 | [SESSIONS.md](docs/SESSIONS.md) | `SessionAnnouncer`, `protocol.sessions.SessionState` |
 | Notice style | 1 | [NOTICE_STYLE.md](docs/NOTICE_STYLE.md) | `NoticeStyleClient`, `protocol.NoticeStyle` |
+| Panel look | 1 | [PANEL_LOOK.md](docs/PANEL_LOOK.md) | `PanelLookClient`, `protocol.PanelLook` |
 | Capability declarations | 1 | [CAPABILITIES.md](docs/CAPABILITIES.md) | `PeerCapabilities`, `protocol.Capabilities` |
 
 Every other string between the apps: [CONTRACTS.md](docs/CONTRACTS.md).
@@ -20,6 +21,7 @@ Every other string between the apps: [CONTRACTS.md](docs/CONTRACTS.md).
 ```
 protocol/src/main/java/local/retroid/client/protocol/   no Android imports (Retroid Tools' core compiles it)
   TabProtocol, ActionProtocol, SessionProtocol, NoticeStyle   the constants, limits, NoticeStyle's parser
+  PanelLook                                                 the panel look's keys, parser and builder
   Capabilities                                              the capability meta-data's parser
   Sink, MapSink, Fields, Writable                            builders write to a Sink: a Map in tests, a Bundle on device
   panel/     Content, Item, Button, Reading, Part, Zone, Page, Submenu, PanelEvent
@@ -27,7 +29,8 @@ protocol/src/main/java/local/retroid/client/protocol/   no Android imports (Retr
   sessions/  SessionState
 protocol/src/test/java/                                 JUnit: builders -> MapSink golden maps
 client/src/main/java/local/retroid/client/              compiled against android.jar by each app
-  BundleSink, PanelTabService, ShortcutActionsService, SessionAnnouncer, NoticeStyleClient, PeerCapabilities, Icons, Tools
+  BundleSink, PanelTabService, ShortcutActionsService, SessionAnnouncer, NoticeStyleClient, PanelLookClient,
+  PeerCapabilities, Icons, Tools
   TabLink, SessionBook                                  what the two services send and when: no Android, not public
 client/src/test/java/                                   JUnit: those two against a fake panel and a fake Retroid Tools
 docs/                                                   the specs and CONTRACTS.md
@@ -66,7 +69,8 @@ panel older than version 13 gets one "Update Retroid Tools" row; a content too l
 size and shows as one row saying so. Shortcut actions subclass
 `ShortcutActionsService` (`actions()`, `run(Run)`); sessions go through `SessionAnnouncer.get(context).set(id, state)`
 (a `SessionState`, a Map or a Bundle), a no-op without Retroid Tools and for a state equal to the last;
-`NoticeStyleClient.read(context)` (off the main thread) returns the style or null. For tests, `MapSink.of(content)`
+`NoticeStyleClient.read(context)` (off the main thread) returns the style or null, and
+`PanelLookClient.read(context)` the panel's look. For tests, `MapSink.of(content)`
 is the message as a Map (`MapSink.render` as one line, `MapSink.same` compares two).
 Retroid Tools' `paneltab-example` uses every part of it.
 

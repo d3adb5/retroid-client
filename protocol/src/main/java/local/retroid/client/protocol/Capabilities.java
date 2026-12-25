@@ -31,6 +31,8 @@ public final class Capabilities {
     public static final String LIBRARY_CHANGED = "library-changed";
     /** Retroid Tools publishes the notice style (NOTICE_STYLE.md). */
     public static final String NOTICE_STYLE = "notice-style";
+    /** Retroid Tools answers the panel's look ({@link PanelLook}, PANEL_LOOK.md). */
+    public static final String PANEL_LOOK = "panel-look";
     // The level of the five below is the protocol's VERSION.
     /** Shows other apps' Quick Panel tabs ({@link TabProtocol}). */
     public static final String PANEL_HOST = "panel-host";

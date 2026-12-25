@@ -45,13 +45,14 @@ reader that would drop a fallback because of a token also checks that the peer h
 | `launch-game` | 1 | Cocoon Imago | The `LAUNCH_GAME` activity | — (Athena resolves the activity) | As before |
 | `library-changed` | 1 | Cocoon Imago | The `LIBRARY_CHANGED` receiver | — (Athena sends it unconditionally) | As before |
 | `notice-style` | 1 | Retroid Tools | `notice_style.cfg` and the `notice_style` call (NOTICE_STYLE.md) | — | As before |
+| `panel-look` | 1 | Retroid Tools | Answers the `look` call: the Quick Panel's look (PANEL_LOOK.md) | Athena | None: a new link. The app keeps its own look |
 | `panel-host` | 13 | Retroid Tools | Shows other apps' Quick Panel tabs (PANEL_TABS.md) | — (informational) | As before |
 | `panel-tab` | 13 | Mumla, Teevee | Offers a Quick Panel tab (PANEL_TABS.md) | — (informational) | As before |
 | `actions-host` | 3 | Retroid Tools | Lists and runs other apps' shortcut actions (SHORTCUT_ACTIONS.md) | — (informational) | As before |
 | `shortcut-actions` | 3 | Athena, and any app that offers actions | Offers shortcut actions (SHORTCUT_ACTIONS.md) | — (informational) | As before |
 | `notice-style-reader` | 1 | Athena, RetroArch fork | Draws its notices in the published style (NOTICE_STYLE.md) | — (informational) | As before |
 
-Host and provider have separate tokens. The level of these five is the protocol version of the spec named. Builds made
+Host and provider have separate tokens. The level of the last five is the protocol version of the spec named. Builds made
 before a token existed don't declare it.
 
 Tokens marked "informational" are declared so a future change can depend on them; nothing reads them today.

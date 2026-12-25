@@ -6,9 +6,9 @@ repository: nothing about devices, networks, accounts or other apps' unfixed wea
 ## Scope
 
 - Protocol constants/builders, client services (PanelTabService: panels < 13 get Content.outdated(), an "Update Retroid
-  Tools" row; ShortcutActionsService, SessionAnnouncer, NoticeStyleClient), the four specs (docs/: PANEL_TABS,
-  SHORTCUT_ACTIONS, SESSIONS, NOTICE_STYLE), CAPABILITIES.md (how an app declares the links it speaks)
-  and CONTRACTS.md; ci/next-version.sh, the release version script of all four apps.
+  Tools" row; ShortcutActionsService, SessionAnnouncer, NoticeStyleClient, PanelLookClient), the five specs (docs/:
+  PANEL_TABS, SHORTCUT_ACTIONS, SESSIONS, NOTICE_STYLE, PANEL_LOOK), CAPABILITIES.md (how an app declares the links it
+  speaks) and CONTRACTS.md; ci/next-version.sh, the release version script of all four apps.
 - Compiled as sources by its users: submodule libs/retroid-client in Retroid Tools, Athena, Mumla and Teevee; README.md,
   "Using it".
 - Order of a protocol change: a tag here, then Retroid Tools (host and its round-trip test), then the apps. Before a

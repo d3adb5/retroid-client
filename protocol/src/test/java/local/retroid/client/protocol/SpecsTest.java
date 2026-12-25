@@ -51,6 +51,12 @@ public class SpecsTest {
     }
 
     @Test
+    public void panelLook() throws Exception {
+        spec("PANEL_LOOK.md", PanelLook.class);
+        versions("docs/PANEL_LOOK.md", PanelLook.VERSION, "`version` \\(int, (\\d+)\\)", "\nversion = (\\d+)");
+    }
+
+    @Test
     public void capabilities() throws Exception {
         spec("CAPABILITIES.md", Capabilities.class);
         level(Capabilities.PANEL_HOST, TabProtocol.VERSION);
@@ -58,6 +64,7 @@ public class SpecsTest {
         level(Capabilities.ACTIONS_HOST, ActionProtocol.VERSION);
         level(Capabilities.SHORTCUT_ACTIONS, ActionProtocol.VERSION);
         level(Capabilities.NOTICE_STYLE_READER, NoticeStyle.VERSION);
+        level(Capabilities.PANEL_LOOK, PanelLook.VERSION);
     }
 
     @Test
@@ -66,6 +73,7 @@ public class SpecsTest {
         versions("README.md", ActionProtocol.VERSION, "\\| Shortcut actions \\| (\\d+)");
         versions("README.md", SessionProtocol.VERSION, "\\| Session records \\| (\\d+)");
         versions("README.md", NoticeStyle.VERSION, "\\| Notice style \\| (\\d+)");
+        versions("README.md", PanelLook.VERSION, "\\| Panel look \\| (\\d+)");
     }
 
     private static void level(String token, int version) throws IOException {

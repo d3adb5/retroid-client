@@ -1,10 +1,10 @@
 # Contracts between the apps
 
-Every string that crosses an app boundary in the family, with both ends. The four protocols have their own specs
+Every string that crosses an app boundary in the family, with both ends. The five protocols have their own specs
 (keys, `what` codes, limits): [PANEL_TABS.md](PANEL_TABS.md), [SHORTCUT_ACTIONS.md](SHORTCUT_ACTIONS.md),
-[SESSIONS.md](SESSIONS.md), [NOTICE_STYLE.md](NOTICE_STYLE.md); their constants are this library's `TabProtocol`,
-`ActionProtocol`, `SessionProtocol` and `NoticeStyle`. Everything else is listed here; each app keeps its own copy of
-these strings in one constants class.
+[SESSIONS.md](SESSIONS.md), [NOTICE_STYLE.md](NOTICE_STYLE.md), [PANEL_LOOK.md](PANEL_LOOK.md); their
+constants are this library's `TabProtocol`, `ActionProtocol`, `SessionProtocol`, `NoticeStyle` and `PanelLook`.
+Everything else is listed here; each app keeps its own copy of these strings in one constants class.
 
 Apps: **RT** Retroid Tools (`local.retroid.tools`), **AT** Athena (`local.retroid.athena`; `.debug` builds add a
 suffix), **MU** Mumla, **TV** Teevee, **CO** Cocoon Imago (`rip.moth.cocoonshell.imago`, patched by morphe-patches:
@@ -49,6 +49,7 @@ source root.
 |---|---|---|---|
 | `local.retroid.tools.sessions`: `set`, `close`, `launch` | RT manifest (`SessionProvider`, process `:hotkey`, disabled until shortcuts or sleep mode are on, permission `SESSIONS`) | AT, MU, TV, RA announcers; this library's `SessionAnnouncer` | Spec: SESSIONS.md. No app calls `launch` yet (the spec names Cocoon Imago). |
 | `local.retroid.tools.notice`: `notice_style` → `version`, `style` | RT manifest (`NoticeStyleProvider`, permission `SESSIONS`, checked again in `call()`) | AT `ui/StreamNotice.java`, through this library's `NoticeStyleClient` | Spec: NOTICE_STYLE.md. |
+| `local.retroid.tools.notice`: `look` → `version`, `look` | RT manifest (`NoticeStyleProvider`, permission `SESSIONS`, checked again in `call()`) | AT, through this library's `PanelLookClient` | Spec: PANEL_LOOK.md. Only when RT declares `panel-look`. |
 | `net.d3adb5.cocoon.achievements`: `unlock` → `version`, `ok` | CO `ext/AchievementReports.java`, added by `pat/RaSessionsPatch.kt` (permission `net.d3adb5.cocoon.permission.ACHIEVEMENTS`) | RA `RetroAchievementReports.java`, only when CO declares `achievements:1` | Extras and rules: CAPABILITIES.md. |
 | `local.retroid.tools.example.art` | EX manifest (`ArtProvider`, not exported) | RT reads URIs EX grants it (panel `art`) | Sample only. |
 | `com.aure.clustertune.api`: `tuning.get`, `profile.list`, `profile.apply` (`api_version`, `if_revision`; replies `ok`, `code`, `message`, `data`) | ClusterTune (external) | RT `core/quick/ClusterTune.java`, `ClusterTuneSwitch.java` | One end only. |
@@ -71,7 +72,7 @@ source root.
 | Name | Where | Read by | Values |
 |---|---|---|---|
 | `local.retroid.tools.sessions` (application) | AT `stream`, MU `voice`, TV `watch,share`, RA `emulator`, EX `watch` | RT `Sessions.java` (RESYNC targets), `HotkeyService.java` (a RetroArch that announces its hotkeys) | The kinds the app announces. |
-| `local.retroid.capabilities` (application) | RT `sessions:1 retroarch-launch:1 notice-style:1`; RA `sessions:1 netplay:4 achievements:1 notice-style-reader:1`; CO (one token per patch) `retroarch-launch:1 launch-game:1 library-changed:1 achievements:1` | RT `HotkeyService.java`, `Sessions.java`; CO `ext/RetroArchNetplay.java`, `ext/RetroArchLaunch.java`, the unlock attribution; RA (CO's `achievements`) | Spec, tokens and the compatibility rule: [CAPABILITIES.md](CAPABILITIES.md). |
+| `local.retroid.capabilities` (application) | RT `sessions:1 retroarch-launch:1 notice-style:1 panel-look:1`; RA `sessions:1 netplay:4 achievements:1 notice-style-reader:1`; CO (one token per patch) `retroarch-launch:1 launch-game:1 library-changed:1 achievements:1` | RT `HotkeyService.java`, `Sessions.java`; CO `ext/RetroArchNetplay.java`, `ext/RetroArchLaunch.java`, the unlock attribution; RA (CO's `achievements`) | Spec, tokens and the compatibility rule: [CAPABILITIES.md](CAPABILITIES.md). |
 | `local.retroid.tools.panel_tab.requires` (service) | RT's SymfoniumTab (`app.symfonik.music.player`) | RT `PanelTabs.java` | The tab is listed only while that app is installed. |
 | `<queries>` `local.retroid.tools` | AT, MU, TV, RA, EX, CO (RETROARCH_LAUNCH patch) | Android 11+ package visibility | Needed for the sender check and the providers. |
 | `<queries>` `rip.moth.cocoonshell.imago`, `rip.moth.cocoonshell` | AT | | |

@@ -26,6 +26,7 @@ public class ConstantsTest {
         assertEquals("closed", SessionProtocol.RELAYED_CLOSED);
         assertEquals("switch-game", Capabilities.SWITCH_GAME);
         assertEquals("session-listener", Capabilities.SESSION_LISTENER);
+        assertEquals("running-game", Capabilities.RUNNING_GAME);
         assertEquals("local.retroid.tools.sessions", SessionProtocol.META_DATA);
         assertEquals("notice_style.cfg", NoticeStyle.FILE);
         assertEquals("local.retroid.capabilities", Capabilities.META_DATA);

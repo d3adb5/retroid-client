@@ -31,6 +31,8 @@ public final class Capabilities {
     public static final String SWITCH_GAME = "switch-game";
     /** Takes {@link SessionProtocol#ACTION_CHANGED}: which stream runs. */
     public static final String SESSION_LISTENER = "session-listener";
+    /** Cocoon Imago tells Retroid Tools the name, platform and art of the game it started. */
+    public static final String RUNNING_GAME = "running-game";
     /** Cocoon Imago's LIBRARY_CHANGED receiver. */
     public static final String LIBRARY_CHANGED = "library-changed";
     /** Retroid Tools publishes the notice style (NOTICE_STYLE.md). */

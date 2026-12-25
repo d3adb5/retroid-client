@@ -16,6 +16,8 @@
   gets anything.
 - CAPABILITIES.md, CONTRACTS.md: `switch-game:1`, a player that switches between its games itself, with the launch extra
   `net.d3adb5.cocoon.extra.KEPT` it sends back when the picked game didn't start.
+- CAPABILITIES.md, CONTRACTS.md: `running-game:1`, a launcher tells Retroid Tools the name, platform and art of the game
+  it started (`net.d3adb5.cocoon.running`); constant in `Capabilities`.
 - Capability tokens `panel-host`, `panel-tab`, `actions-host`, `shortcut-actions` and `notice-style-reader`
   (constants in `Capabilities`, CAPABILITIES.md). Informational: a missing declaration changes nothing.
 - `SessionAnnouncer`: a `set` Retroid Tools refuses (its rate limit) is sent once more 1.5 s later, so the last state

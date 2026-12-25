@@ -53,6 +53,7 @@ source root.
 | `local.retroid.tools.sessions`: `set`, `close`, `launch` | RT manifest (`SessionProvider`, process `:hotkey`, disabled until shortcuts or sleep mode are on, permission `SESSIONS`) | AT, MU, TV, RA announcers; this library's `SessionAnnouncer` | Spec: SESSIONS.md. No app calls `launch` yet (the spec names Cocoon Imago). |
 | `local.retroid.tools.notice`: `notice_style` → `version`, `style` | RT manifest (`NoticeStyleProvider`, permission `SESSIONS`, checked again in `call()`) | AT `ui/StreamNotice.java`, through this library's `NoticeStyleClient` | Spec: NOTICE_STYLE.md. |
 | `net.d3adb5.cocoon.achievements`: `unlock` → `version`, `ok` | CO `ext/AchievementReports.java`, added by `pat/RaSessionsPatch.kt` (permission `net.d3adb5.cocoon.permission.ACHIEVEMENTS`) | RA `RetroAchievementReports.java`, only when CO declares `achievements:1` | Extras and rules: CAPABILITIES.md. |
+| `net.d3adb5.cocoon.running`: `running_game` → `version`, `ok`, `name`, `platform`, `art` | CO `ext/RunningGame.java`, added by `pat/RunningGamePatch.kt` (permission `SESSIONS_HOST`, checked again in `call()`) | RT `core/sessions/LaunchedGame.java`, `CocoonGames.java`, only when CO declares `running-game:1` | Extras `content` or `title`; `art` is a URI of this authority. Rules: CAPABILITIES.md, "The running game". |
 | `local.retroid.tools.example.art` | EX manifest (`ArtProvider`, not exported) | RT reads URIs EX grants it (panel `art`) | Sample only. |
 | `com.aure.clustertune.api`: `tuning.get`, `profile.list`, `profile.apply` (`api_version`, `if_revision`; replies `ok`, `code`, `message`, `data`) | ClusterTune (external) | RT `core/quick/ClusterTune.java`, `ClusterTuneSwitch.java` | One end only. |
 
@@ -63,7 +64,7 @@ source root.
 | `local.retroid.tools.permission.BIND_PANEL_TAB` | signature | RT | Required on MU, TV, EX tab services (only RT can bind them). |
 | `local.retroid.tools.permission.BIND_SHORTCUT_ACTIONS` | signature | RT | Required on AT, EX action services. |
 | `local.retroid.tools.permission.SESSIONS` | signature\|knownSigner (RT's key; Mumla's and Teevee's key listed in RT's manifest) | RT | Requested by AT, MU, TV, RA, EX, CO; required by both RT providers; receiver permission of RESYNC, SLEEP and SESSION_CHANGED. |
-| `local.retroid.tools.permission.SESSIONS_HOST` | signature | RT (and held by it) | Broadcast permission of every RESYNC, SLEEP and SESSION_CHANGED receiver. |
+| `local.retroid.tools.permission.SESSIONS_HOST` | signature | RT (and held by it) | Broadcast permission of every RESYNC, SLEEP and SESSION_CHANGED receiver; required by CO's `ext/RunningGame.java`. |
 | `local.retroid.tools.permission.ATHENA_MIC` | signature | RT | Requested by AT (not declared there); required on RT's receiver. |
 | `local.retroid.tools.permission.RETROARCH_LAUNCH` | signature | RT and CO (`pat/RetroArchLaunchPatch.kt`), both signed with the same key | Required by RT's receiver. |
 | `net.d3adb5.cocoon.permission.LAUNCH_GAME` | signature | CO (`pat/LaunchGamePatch.kt`) | Requested by AT; required on CO's activity. |
@@ -77,6 +78,7 @@ source root.
 | `local.retroid.capabilities` (application) | RT `sessions:1 retroarch-launch:1 notice-style:1`; RA `sessions:1 netplay:4 achievements:1 notice-style-reader:1`; CO (one token per patch) `retroarch-launch:1 launch-game:1 library-changed:1 achievements:1` | RT `HotkeyService.java`, `Sessions.java`; CO `ext/RetroArchNetplay.java`, `ext/RetroArchLaunch.java`, the unlock attribution; RA (CO's `achievements`) | Spec, tokens and the compatibility rule: [CAPABILITIES.md](CAPABILITIES.md). |
 | `local.retroid.tools.panel_tab.requires` (service) | RT's SymfoniumTab (`app.symfonik.music.player`) | RT `PanelTabs.java` | The tab is listed only while that app is installed. |
 | `local.retroid.capabilities`, the tokens about streams | AT `switch-game:1`; CO `session-listener:1` | CO `ext/GameSwitch.java`; RT `Sessions.java` | Spec: CAPABILITIES.md. |
+| `local.retroid.capabilities`, the token about the running game | CO `running-game:1` | RT `CocoonGames.java` | Spec: CAPABILITIES.md. |
 | `<queries>` `local.retroid.tools` | AT, MU, TV, RA, EX, CO (RETROARCH_LAUNCH patch) | Android 11+ package visibility | Needed for the sender check and the providers. |
 | `<queries>` `rip.moth.cocoonshell.imago`, `rip.moth.cocoonshell` | AT | | |
 

@@ -180,7 +180,9 @@ today a hint changes nothing else. No app sends hints yet.
 Retroid Tools tells an app that asks for it which stream runs, so a launcher can track the game (Cocoon Imago). The
 listener declares the capability `session-listener:1` (CAPABILITIES.md), holds `local.retroid.tools.permission.SESSIONS`
 and has a manifest receiver for `local.retroid.tools.action.SESSION_CHANGED` that requires
-`local.retroid.tools.permission.SESSIONS_HOST` of the sender. Only sessions of kind `stream` are relayed.
+`local.retroid.tools.permission.SESSIONS_HOST` of the sender; it acts on it only while a Retroid Tools signed with its
+own key is installed, as without one any app could define that permission. Retroid Tools finds its listeners by that
+receiver. Only sessions of kind `stream` are relayed.
 
 | extra | |
 |---|---|

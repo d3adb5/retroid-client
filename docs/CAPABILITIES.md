@@ -149,7 +149,8 @@ it knows how it shows the game, and says so when asked.
 - `art` is a `content://` URI of the same authority, read with `openInputStream`; another picture of the game has
   another URI. It is never sent as bytes, and art the launcher has only as a link is left out.
 - Permission `local.retroid.tools.permission.SESSIONS_HOST` on the provider, checked again in `call()`: only Retroid
-  Tools holds it.
+  Tools holds it. The launcher also answers only a caller signed with its own key: while Retroid Tools isn't installed
+  nobody defines that permission, so any app could.
 - Asked only while a card or mark of such a session shows. A known game isn't asked about again while its session runs;
   an unknown one is when the panel or grid opens again or the session's state changes, as the launcher may not track it
   yet. The launcher reads its own database at the call and keeps nothing for it.

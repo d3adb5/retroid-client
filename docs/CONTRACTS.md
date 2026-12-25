@@ -71,7 +71,7 @@ source root.
 | Name | Where | Read by | Values |
 |---|---|---|---|
 | `local.retroid.tools.sessions` (application) | AT `stream`, MU `voice`, TV `watch,share`, RA `emulator`, EX `watch` | RT `Sessions.java` (RESYNC targets), `HotkeyService.java` (a RetroArch that announces its hotkeys) | The kinds the app announces. |
-| `local.retroid.capabilities` (application) | RT `sessions:1 retroarch-launch:1 notice-style:1`; RA `sessions:1 netplay:4 achievements:1`; CO (one token per patch) `retroarch-launch:1 launch-game:1 library-changed:1 achievements:1` | RT `HotkeyService.java`, `Sessions.java`; CO `ext/RetroArchNetplay.java`, `ext/RetroArchLaunch.java`, the unlock attribution; RA (CO's `achievements`) | Spec, tokens and the compatibility rule: [CAPABILITIES.md](CAPABILITIES.md). |
+| `local.retroid.capabilities` (application) | RT `sessions:1 retroarch-launch:1 notice-style:1`; RA `sessions:1 netplay:4 achievements:1 notice-style-reader:1`; CO (one token per patch) `retroarch-launch:1 launch-game:1 library-changed:1 achievements:1` | RT `HotkeyService.java`, `Sessions.java`; CO `ext/RetroArchNetplay.java`, `ext/RetroArchLaunch.java`, the unlock attribution; RA (CO's `achievements`) | Spec, tokens and the compatibility rule: [CAPABILITIES.md](CAPABILITIES.md). |
 | `local.retroid.tools.panel_tab.requires` (service) | RT's SymfoniumTab (`app.symfonik.music.player`) | RT `PanelTabs.java` | The tab is listed only while that app is installed. |
 | `<queries>` `local.retroid.tools` | AT, MU, TV, RA, EX, CO (RETROARCH_LAUNCH patch) | Android 11+ package visibility | Needed for the sender check and the providers. |
 | `<queries>` `rip.moth.cocoonshell.imago`, `rip.moth.cocoonshell` | AT | | |
@@ -92,7 +92,7 @@ source root.
 
 | Path | Written by | Read by |
 |---|---|---|
-| `/sdcard/Android/media/local.retroid.tools/notice_style.cfg` | RT `NoticeStyleFile.java` (atomically, through a `.tmp`) | (no app of the family; the RetroArch fork did up to `-retroid.8`); format: NOTICE_STYLE.md |
+| `/sdcard/Android/media/local.retroid.tools/notice_style.cfg` | RT `NoticeStyleFile.java` (atomically, through a `.tmp`) | RA `gfx/gfx_widgets_style.c` (setting `notification_style_path`, this file by default), up to `-retroid.8` and again since it declares `notice-style-reader`; format: NOTICE_STYLE.md |
 | `/storage/emulated/0/Android/data/<RetroArch package>/files/retroarch.cfg` | RetroArch | RT `res/raw/retroarch_hotkeys.sh` (root), CO `ext/RetroArchHardcore.java`, `ext/RetroArchNetplay.java` |
 | `<Steam shortcuts folder>/<game>.art` (a `[steamappid]` line first) | AT `utils/SteamLibrarySync.java`, one per Steam game of the host | CO (a game of its `athena` platform: art by the Steam id, launched as `ACTION_VIEW` on the file to AT `ShortcutTrampoline`) |
 | `/data/boot_start.sh` | RT `res/raw/boot_hook.sh` (installed as root) | Retroid's `pservice` at boot |

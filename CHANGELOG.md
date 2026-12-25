@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- NOTICE_STYLE.md, CONTRACTS.md, CAPABILITIES.md: the RetroArch fork reads `notice_style.cfg` again and declares
+  `notice-style-reader`.
 - CAPABILITIES.md, CONTRACTS.md: `netplay:4`, the launch extras `NETPLAY_PASSWORD` (a room's password for one join),
   `NETPLAY_PASSWORD_ROOM` (the one room it is for) and `NETPLAY_PASSWORD_ASK` (a `PendingIntent`: the launcher asks the
   user, in place of RetroArch's dialog). Its creator also proves who launches: from this level `NETPLAY_OWN_PASSWORD`

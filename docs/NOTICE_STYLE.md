@@ -8,7 +8,8 @@ its own notices natively (no overlay from Retroid Tools over a game); this file 
 
 Two routes to the same text:
 
-- **File**, for apps with all-files access (none of the family today; the RetroArch fork read it up to `-retroid.8`):
+- **File**, for apps with all-files access (the RetroArch fork: up to `-retroid.8`, and again since it
+  declares `notice-style-reader`, CAPABILITIES.md):
   `/sdcard/Android/media/local.retroid.tools/notice_style.cfg` (shared storage;
   `Context.getExternalMediaDirs()[0]` of Retroid Tools). Nothing to set up on a device. Android 11+ closes another
   app's non-media files there to apps without all-files access.

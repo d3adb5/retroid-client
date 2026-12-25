@@ -52,8 +52,8 @@ reader that would drop a fallback because of a token also checks that the peer h
 | `shortcut-actions` | 3 | Athena, and any app that offers actions | Offers shortcut actions (SHORTCUT_ACTIONS.md) | — (informational) | As before |
 | `notice-style-reader` | 1 | Athena, RetroArch fork | Draws its notices in the published style (NOTICE_STYLE.md) | — (informational) | As before |
 
-Host and provider have separate tokens. The level of the last five is the protocol version of the spec named. Builds made
-before a token existed don't declare it.
+Host and provider have separate tokens. The level of the last five is the protocol version of the spec named. Builds
+made before a token existed don't declare it.
 
 Tokens marked "informational" are declared so a future change can depend on them; nothing reads them today.
 

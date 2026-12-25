@@ -175,6 +175,29 @@ Retroid Tools gives `title` to the session the player opens within 30 seconds wi
 has none. A player that announces no sessions gets none. Counting the target as a game for the refresh rate is planned:
 today a hint changes nothing else. No app sends hints yet.
 
+## Relay
+
+Retroid Tools tells an app that asks for it which stream runs, so a launcher can track the game (Cocoon Imago). The
+listener declares the capability `session-listener:1` (CAPABILITIES.md), holds `local.retroid.tools.permission.SESSIONS`
+and has a manifest receiver for `local.retroid.tools.action.SESSION_CHANGED` that requires
+`local.retroid.tools.permission.SESSIONS_HOST` of the sender; it acts on it only while a Retroid Tools signed with its
+own key is installed, as without one any app could define that permission. Retroid Tools finds its listeners by that
+receiver. Only sessions of kind `stream` are relayed.
+
+| extra | |
+|---|---|
+| `version` | int, the protocol's |
+| `package`, `id` | whose session it is |
+| `kind` | `stream` |
+| `state` | as in the session, or `closed`: it is over (closed, or its app's process died) |
+| `title`, `app` | as in the session; when closed, as they last were. Never the host's name |
+
+- Sent when the session opens or closes and when one of these values changes; not for other keys (`background`, `mic`).
+  In order. After Retroid Tools restarts the apps announce again, so an open one is told again, unchanged.
+- Nothing is sent when Retroid Tools stops hosting sessions: silence is no `closed`. A listener keeps working as if
+  there were no relay, and doesn't wait for one.
+- `suspended` is still open. A stream that is replaced closes first, then the next one starts.
+
 ## Limits
 
 - Send on change only: never per frame, per statistics tick or per talk burst. A few calls per session per minute at
@@ -220,6 +243,7 @@ Code paths are Retroid Tools': `core/` = its plain Java, `app/` = the APK. "plan
 | `share` | Sleep mode waits while `starting` or `active` | done: core `sessions/SleepHolds.holds` |
 | any open session | `SESSIONS_SLEEP` tells its app that sleep mode starts (Teevee ends a watch) | done: app `Sessions.notifySleep` |
 | any `suspended` session | Sleep mode's "Close apps" leaves its package's tasks, and its freezing skips the package | done: core `sessions/SleepHolds.spared`; app `SleepRun` |
+| `stream` | Told to the apps that listen, on each change of its state or game (Relay, above) | done: core `sessions/SessionRelay`; app `Sessions.relay` |
 | `launch` `title` | Goes to the matching session | done: core `sessions/SessionTable.titled` |
 | `launch` | The target counts as a game for the refresh rate | planned |
 | all | The battery log tags its samples with the open sessions' spans (a battery estimate per game or stream) | planned |

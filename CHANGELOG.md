@@ -5,6 +5,8 @@
 - Panel look, version 1 (PANEL_LOOK.md): the `look` call beside the notice style's, for apps whose own menus follow the
   Quick Panel's look. `PanelLook` parses it (a missing value is the app's own), `PanelLookClient` asks for it and tells
   an absent Retroid Tools from an older one; capability `panel-look`. Needs the first Retroid Tools that declares it.
+- CONTRACTS.md: the stream protocol between Ares and its clients has a semantic version, 1.6.0: how each side announces
+  it, what a difference means, when to bump it, and which addition came with which minor.
 - NOTICE_STYLE.md, CONTRACTS.md, CAPABILITIES.md: the RetroArch fork reads `notice_style.cfg` again and declares
   `notice-style-reader`.
 - CAPABILITIES.md, CONTRACTS.md: `netplay:4`, the launch extras `NETPLAY_PASSWORD` (a room's password for one join),
@@ -12,6 +14,13 @@
   user, in place of RetroArch's dialog). Its creator also proves who launches: from this level `NETPLAY_OWN_PASSWORD`
   counts only from an app signed with RetroArch's key. None of them counts in a launch Android redoes.
 - CAPABILITIES.md: `netplay:3`, the launch extra `NETPLAY_OWN_PASSWORD`. CONTRACTS.md: `NETPLAY_NICK` has no sender.
+- SESSIONS.md, "Relay": Retroid Tools tells apps that declare `session-listener:1` which stream runs
+  (`SESSION_CHANGED`), for a launcher that tracks games; constants in `SessionProtocol` and `Capabilities`. Nobody else
+  gets anything.
+- CAPABILITIES.md, CONTRACTS.md: `switch-game:1`, a player that switches between its games itself, with the launch extra
+  `net.d3adb5.cocoon.extra.KEPT` it sends back when the picked game didn't start.
+- CAPABILITIES.md, CONTRACTS.md: `running-game:1`, a launcher tells Retroid Tools the name, platform and art of the game
+  it started (`net.d3adb5.cocoon.running`); constant in `Capabilities`.
 - Capability tokens `panel-host`, `panel-tab`, `actions-host`, `shortcut-actions` and `notice-style-reader`
   (constants in `Capabilities`, CAPABILITIES.md). Informational: a missing declaration changes nothing.
 - `SessionAnnouncer`: a `set` Retroid Tools refuses (its rate limit) is sent once more 1.5 s later, so the last state

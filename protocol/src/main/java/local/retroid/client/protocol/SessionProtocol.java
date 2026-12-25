@@ -11,6 +11,10 @@ public final class SessionProtocol {
     public static final String ACTION_RESYNC = "local.retroid.tools.action.SESSIONS_RESYNC";
     /** Sent to apps with an open session as sleep mode starts (guarded like RESYNC): end what shouldn't go on. */
     public static final String ACTION_SLEEP = "local.retroid.tools.action.SESSIONS_SLEEP";
+    /** Sent to apps declaring {@link Capabilities#SESSION_LISTENER}: a stream session opened, changed or closed. */
+    public static final String ACTION_CHANGED = "local.retroid.tools.action.SESSION_CHANGED";
+    /** The state in {@link #ACTION_CHANGED} of a session that is over; never in a set. */
+    public static final String RELAYED_CLOSED = "closed";
     /** Application meta-data: the kinds an app announces, comma-separated. */
     public static final String META_DATA = "local.retroid.tools.sessions";
 

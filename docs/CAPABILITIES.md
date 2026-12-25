@@ -43,6 +43,9 @@ reader that would drop a fallback because of a token also checks that the peer h
 | `achievements` | 1 | RetroArch fork; Cocoon Imago | RetroArch reports each unlock to Cocoon Imago; Cocoon Imago takes them (below) | each other | None: a new link. Cocoon matches unlocks by RetroAchievements' times |
 | `retroarch-launch` | 1 | Cocoon Imago (sender), Retroid Tools (receiver) | The `RETROARCH_LAUNCH` broadcast | — (informational) | Sent as before |
 | `launch-game` | 1 | Cocoon Imago | The `LAUNCH_GAME` activity | — (Athena resolves the activity) | As before |
+| `switch-game` | 1 | Athena (a player) | Starting another of its games ends the running one itself, with at most one question; it takes the launch extra `KEPT` (below) | Cocoon Imago (launches without its own dialog and without closing the player) | Cocoon asks to close the player and force-stops it |
+| `session-listener` | 1 | Cocoon Imago | Takes the relay of open stream sessions (SESSIONS.md, "Relay") | Retroid Tools (sends it to nobody else) | None: a new link. The launcher tracks only what it launched |
+| `running-game` | 1 | Cocoon Imago (a launcher) | Tells the name, platform and art of the game it started in a player (below) | Retroid Tools (its "what is running" card and the grid's marks) | None: a new link. Retroid Tools shows what the session says (file, core, title) |
 | `library-changed` | 1 | Cocoon Imago | The `LIBRARY_CHANGED` receiver | — (Athena sends it unconditionally) | As before |
 | `notice-style` | 1 | Retroid Tools | `notice_style.cfg` and the `notice_style` call (NOTICE_STYLE.md) | — | As before |
 | `panel-look` | 1 | Retroid Tools | Answers the `look` call: the Quick Panel's look (PANEL_LOOK.md) | Athena | None: a new link. The app keeps its own look |
@@ -116,6 +119,43 @@ asks.
   it: `NETPLAY_PASSWORD` is the sender's own secret (its hash tells the room's host nothing of the user's), and the
   `PendingIntent` runs as its creator, gets nothing added and carries no answer back.
 - The host gets a salted hash, as from the dialog.
+
+## Another game of a running player (`switch-game:1`)
+
+- A launcher that starts a game (`VIEW` of its file) in a player declaring the token leaves the running one to it: no
+  dialog, no force-stop. The player ends its game or stream itself, and asks once if the start would lose something
+  (Athena: the host would quit a running game).
+- Such a start carries `net.d3adb5.cocoon.extra.KEPT`, a `PendingIntent` of the launcher's. The player sends it, once
+  and with nothing added, when the picked game doesn't start after all: the user cancelled or went on with the running
+  game, or the host can't be reached. It sends nothing when the game starts. The launcher then tracks the game from
+  before again, if it still runs.
+- The launcher makes it immutable, one-shot and explicit (its own unexported receiver) and cancels it with its next
+  start of that player: a send that fails is no error. The player takes it only from a creator it knows (Cocoon's
+  packages) and never needs it: another launcher's start has none.
+- Opening the player itself (its icon, a shortcut) is no such start.
+
+## The running game (`running-game:1`)
+
+A session (SESSIONS.md) knows a RetroArch game by its file and core and a stream by its title. The launcher that started
+it knows how it shows the game, and says so when asked.
+
+- Retroid Tools calls method `running_game` on authority `net.d3adb5.cocoon.running`, argument = the player's package, on
+  an unstable `ContentProviderClient`, off its main thread. It asks only a package that declares the token and is signed
+  with its own key, as the authority alone proves nothing.
+- Extras: `version` (int, 1) and one of `content` (an `emulator` session's `content`: path or URI) and `title` (a
+  `stream` session's `app`, else its `title`).
+- Reply: `version` (int, 1), `ok` (boolean); for a game the launcher started in that player, and still tracks there,
+  `name`, and where it has them `platform` (as it shows it, "Game Boy Advance") and `art`. `ok` without `name`: no such
+  game (started elsewhere, or another one opened in the player since). `ok` false: refused, or it failed.
+- `art` is a `content://` URI of the same authority, read with `openInputStream`; another picture of the game has
+  another URI. It is never sent as bytes, and art the launcher has only as a link is left out.
+- Permission `local.retroid.tools.permission.SESSIONS_HOST` on the provider, checked again in `call()`: only Retroid
+  Tools holds it. The launcher also answers only a caller signed with its own key: while Retroid Tools isn't installed
+  nobody defines that permission, so any app could.
+- Asked only while a card or mark of such a session shows. A known game isn't asked about again while its session runs;
+  an unknown one is when the panel or grid opens again or the session's state changes, as the launcher may not track it
+  yet. The launcher reads its own database at the call and keeps nothing for it.
+- Asking starts the launcher's process if Android had closed it.
 
 ## Achievement unlocks: RetroArch → Cocoon Imago (`achievements:1` on both)
 

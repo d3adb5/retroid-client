@@ -112,6 +112,45 @@ source root.
 - Resume: HTTP 409 = the host is still releasing the old session, retried every 500 ms for 10 s; HTTP 503 = nothing
   to resume, Athena launches instead (`nvstream/NvConnection.java`). Athena-DE retries 409 for 10 s too.
 
+### The stream protocol's version
+
+Ares' additions to GameStream and the Hestia API, taken together, are one protocol between Ares and its clients with a
+semantic version of its own, apart from the version of any app. **Current: 1.6.0.** Each side keeps it in one place:
+Ares `src/ares_protocol.h`, Athena `hestia/StreamProtocol.java` (Athena-DE has none yet).
+
+- **MAJOR**: a change an older peer cannot ignore (a message or parameter it already reads changes meaning or layout,
+  or one it needs goes away).
+- **MINOR**: an addition an older peer ignores (a new parameter, attribute, message type, JSON key or element, or a
+  higher version of one of them that older readers still take).
+- **PATCH**: nothing changes on the wire (this text made clearer, a fix towards what it says).
+
+What a difference means:
+
+- The same MAJOR always works, whatever the rest says. The version gates no addition: each keeps its own gate (the
+  capability key, the attribute, the parameter's presence), and each side uses what both understand.
+- Another MAJOR is incompatible. The client says which side to update (the one with the lower MAJOR) and starts no
+  stream. Ares only logs it and serves every client as before: a stock Moonlight sends no version and is no error.
+- A peer that announces no version, or not three decimal numbers joined by dots, counts as 1.0.0, the oldest
+  compatible one. Releases from before 1.6.0 send none and don't look at the other side's.
+- An Ares host here is one whose capabilities name it (`server_name`); no other host is judged.
+
+Bumping it: a change on the wire raises the number in Ares and in the clients that implement it, and adds a line below,
+together with the tables that follow. A client announces the version it was written against, even if it uses only some
+of the additions. The Hestia API's own range (`hestia_protocol`, `min_client_protocol`, `max_client_protocol`) stays as it
+is: it tells whether the API's calls may be used, not whether a stream works.
+
+- 1.0.0 (before 2026-11-05): GameStream and the Hestia API v1 as inherited, with `virtualDisplay` and
+  `clientHdrCapDisplayData`.
+- 1.1.0 (2026-11-05): `vsyncDoubleBuffer`.
+- 1.2.0 (2026-11-16): `SteamAppId` and `SteamShortcut` in the app list.
+- 1.3.0 (2026-12-13): the stream pause, `x-ares-general.streamPause` and message `0x7A00`.
+- 1.4.0 (2026-12-18): the curtain, message `0x7A01`.
+- 1.5.0 (2026-12-23): the `ares` object in the capabilities (`version`, `stream_pause`, `stream_curtain`,
+  `steam_library`).
+- 1.6.0 (2026-12-24): the version itself, `protocol` in the `ares` object and `aresProtocol` at launch.
+
+The minors before 1.6.0 were numbered afterwards, from the dates of Ares' commits; no release announced them.
+
 ### Stream extensions
 
 Additions to the GameStream protocol. Integers in control messages are little-endian; both messages travel on the
@@ -123,6 +162,8 @@ listed. A side that doesn't know a parameter, element or message type ignores it
 | SDP attribute `x-ares-general.streamPause` (Ares `stream_pause::sdp_attribute`) | `a=x-ares-general.streamPause:1` in the DESCRIBE reply | the value, `stream_pause::version` = 1 | Ares, always | AT and AD's athena-core `RtspConnection.c` (`LiGetHostStreamPauseVersion`) | Absent = 0: the client never sends the pause message (`LiSetStreamPaused` returns -2). A client that ignores it streams as usual. |
 | Control message `0x7A00`, stream pause (`stream_pause::message_type`) | u8 version, u8 state (0 streaming, 1 paused), u16 keepalive in seconds, 4 reserved bytes (8 bytes; Ares needs the first 4) | 1 (Ares takes >= 1) | AT, after `backgroundPauseSec` behind another app, with keepalive 0 (AD never sends it) | Ares `stream.cpp`, `stream_pause.h` | While paused Ares sends no video, audio or controller feedback; on resume it sends an IDR frame. Keepalive 0: the client pings as usual and the host's timeout stays. Above 0: the client pings once per keepalive and the host allows the larger of its usual timeout and 3 keepalives, those capped at `stream_pause::longest_window` (120 s). Ares ignores (and logs) a short payload, version 0 or another state. |
 | Control message `0x7A01`, curtain (`stream_curtain::message_type`) | u8 version, u8 state (`stream_curtain::held_back` = 1, `stream_curtain::shown` = 2), u16 seconds after which a held-back picture is shown anyway (0: no limit) (4 bytes) | `stream_curtain::version` = 1 (the client takes >= 1) | Ares, once as a stream starts and on each change; `shown` for any stream it doesn't hold back | athena-core `ControlStream.c` (`LiGetHostStreamCurtain`: state in bits 0-7, seconds in bits 8-23); AT `stream/LaunchCurtain.java` (AD doesn't use it) | AT lifts its launch screen on `shown`, or 3 s past the host's limit (45 s if the limit is 0). With no message (other hosts) it lifts on the first frame of 6000 bytes or more, or after 45 s. Other clients ignore the message. |
+| Capabilities key `protocol`, in the `ares` object of `api/hestia/v1/capabilities` | a string, `MAJOR.MINOR.PATCH` | the stream protocol's | Ares, always | AT `hestia/HestiaCapabilities.java`, `hestia/StreamProtocol.java` (AD ignores it) | Absent or malformed: 1.0.0. Read before a launch, from a host of Ares' family only; without an answer within 1 s (an isolated session: the usual timeout) the launch goes on. |
+| Launch parameter `aresProtocol` (`/launch`, `/resume`) | `MAJOR.MINOR.PATCH` | the stream protocol's | AT, always (AD never sends it) | Ares `ares_protocol.h`, `nvhttp.cpp` (logged only) | Absent: nothing is said. Other hosts ignore the parameter. Not in `session/prepare`: Ares refuses a request there with a key it doesn't know. |
 | Launch parameter `virtualDisplay` (`/launch`, `/resume`) | `0` or `1` | none | AT (from the launch's `VirtualDisplay` choice); AD (`1` only if its setting is on and the host advertises a virtual display) | Ares `nvhttp.cpp` | Absent = 0. Ares also turns it on for a client set to always use one, and a Hestia session-prepare request replaces it. It asks for a virtual display; whether the session is isolated is the host app's configuration. |
 | Launch parameter `vsyncDoubleBuffer` | `1`; left out when off | none | AT and AD (their own setting) | Ares `nvhttp.cpp`, `process.cpp` | Absent = the host's `vsync_double_buffer` setting decides (either one turns it on). Applies to the game of an isolated session as it launches (two swapchain images); an app's own environment wins. |
 | Launch parameter `clientHdrCapDisplayData` | 11 unsigned 16-bit decimals joined by `x`: red, green, blue and white point x/y (sent as 0), then max luminance (cd/m2), min luminance (0.0001 cd/m2), max frame average luminance (cd/m2) | GameStream's (`clientHdrCapVersion=0`) | AT and AD with `hdrMode=1`; eleven zeros when unknown | Ares `client_hdr.h` (the three luminances, handed to an isolated session's Gamescope) | Absent, malformed or max luminance 0: unknown, the host keeps its own figures. |

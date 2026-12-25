@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- CONTRACTS.md: the stream protocol between Ares and its clients has a semantic version, 1.6.0: how each side announces
+  it, what a difference means, when to bump it, and which addition came with which minor.
 - NOTICE_STYLE.md, CONTRACTS.md, CAPABILITIES.md: the RetroArch fork reads `notice_style.cfg` again and declares
   `notice-style-reader`.
 - CAPABILITIES.md, CONTRACTS.md: `netplay:4`, the launch extras `NETPLAY_PASSWORD` (a room's password for one join),
